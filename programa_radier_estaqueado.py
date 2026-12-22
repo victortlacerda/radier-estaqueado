@@ -14,7 +14,7 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 
-from radier_estaqueado3d import contas as C  # noqa: E402  (acha as pastas vizinhas)
+from radier_estaqueado3d import contas as C, servidor  # noqa: E402  (acha as pastas vizinhas)
 from estacas3d import api, entrada as E  # noqa: E402
 
 
@@ -59,27 +59,20 @@ def main(argv=None):
         caso["id"], n = f"{ident}_{n}", n + 1
     pasta = os.path.join(a.pasta, caso["id"])
     E.salvar(caso, os.path.join(pasta, "caso.json"))
-    from radier_estaqueado3d.modelo import rodar
-    info = rodar(s_i, g_i, caso, der, pasta, senha=senha, calcular=not a.so_montar)
-    print("\n" + ("OK" if info["ok"] else f"FALHOU: {info.get('erro')}"))
-    for x in info["avisos"]:
+    res = servidor.executar(s_i, g_i, caso, der, pasta, senha, not a.so_montar, print)
+    servidor.gravar_resultado(pasta, dict(res, avisos=avisos + der["avisos"] + res["avisos"]))
+    print("\n" + ("OK" if res["ok"] else f"FALHOU: {res['erro']}"))
+    for x in res["avisos"]:
         print("(aviso) " + x)
-    if info.get("fases_calc"):            # com ruptura no meio da fase Carga, há resultado até ali
-        from radier_estaqueado3d.extrair import ExtratorRadierEstaqueado
-        ex = ExtratorRadierEstaqueado(g_i, senha, info)
-        try:
-            ex.extrair(pasta)
-        except Exception as e:  # noqa: BLE001
-            print(f"(aviso) calculou, mas a leitura dos resultados falhou: {e}")
-        else:
-            for x in ex.avisos:
-                print("(aviso) " + x)
-            for d in ex.dados["divisao"]:
-                if d["final"] and d["alfa"] is not None:
-                    print(f"Radier {d['radier']}: total {E.br(d['total_kN'], 0)} kN; estacas {E.br(d['estacas_kN'], 0)} kN "
-                          f"({E.br(100 * d['alfa'], 0)} %); solo sob o radier {E.br(d['contato_kN'], 0)} kN")
+    for d in res.get("divisao") or []:
+        if d["final"] and d["alfa"] is not None:
+            print(f"Radier {d['radier']}: total {E.br(d['total_kN'], 0)} kN; estacas {E.br(d['estacas_kN'], 0)} kN "
+                  f"({E.br(100 * d['alfa'], 0)} %); solo sob o radier {E.br(d['contato_kN'], 0)} kN")
+    for r in res.get("resumo") or []:
+        if "recalque_max_mm" in r:
+            print(f"Radier {r['radier']}: recalque máximo {E.br(r['recalque_max_mm'])} mm, diferencial {E.br(r['diferencial_mm'])} mm")
     print(f"Resultados e registro dos comandos em {pasta}")
-    return 0 if info["ok"] else 1
+    return 0 if res["ok"] else 1
 
 
 if __name__ == "__main__":

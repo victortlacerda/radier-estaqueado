@@ -11,18 +11,26 @@ Deixe as três lado a lado. Este programa usa o código das outras duas, sem cop
 
 ```
 C:\Users\User\estacas              estacas3d: solo, material e resistência das estacas
-C:\Users\User\radier               radier3d: contorno, placa, cargas e fases
+C:\Users\User\radier               radier3d: contorno, placa, cargas, fases e app  
 C:\Users\User\radier-estaqueado    este programa
 ```
 
-Também funciona com um clone de `plaxis3d-automacao` ao lado, se as pastas `estacas` e `radier` estiverem nele.
+Pelo GitHub: `radier` (ramo `feat/radier`) e `plaxis3d-automacao`, que ainda guarda a pasta `estacas`, ao lado desta.
 
 ## Como usar
 
-1. `windows\TESTES_SEM_PLAXIS.bat` confere se tudo roda no computador.
-2. Arraste o JSON do caso sobre `windows\CONFERIR_CASO_JSON.bat`: mostra o resumo e os avisos, sem abrir o PLAXIS.
-3. Com o PLAXIS 3D Input aberto e o servidor de scripts ativo (porta 10000), arraste sobre `windows\RODAR_CASO_JSON.bat`.
-   Ele **fecha o projeto aberto** no PLAXIS.
+1. Dois cliques em **`APP_RADIER_ESTAQUEADO.bat`**. O app abre em `http://127.0.0.1:8791`; deixe a janela preta aberta.
+2. Aba **Radier**: contorno, pilares e a ligação com as estacas. Aba **Elementos** ou **Coordenadas**: as estacas. Aba
+   **Solo**: camadas, com q_s e q_b.
+3. Com o PLAXIS 3D Input aberto e o servidor de scripts ativo, use a aba **PLAXIS 3D** e **Rodar no PLAXIS 3D**. O projeto
+   aberto no PLAXIS **é fechado**; o app pede confirmação antes.
+4. A tela mostra a divisão da carga, a força em cada estaca, a curva carga × recalque e os mapas de recalque e momentos.
+
+Sem o app: arraste o JSON sobre `windows\CONFERIR_CASO_JSON.bat` (só o resumo) ou `windows\RODAR_CASO_JSON.bat`.
+`windows\TESTES_SEM_PLAXIS.bat` confere se tudo roda no computador, com um PLAXIS simulado.
+
+A página é a `locacao-fundacoes/index.html` do `plaxis3d-automacao` (por enquanto, no ramo `feat/radier-estaqueado`),
+procurada nesta pasta, ao lado dela ou no clone vizinho. No computador vai uma cópia dentro desta pasta.
 
 A senha do 3D é pedida a cada rodada, ou lida de `PLAXIS_PASSWORD` ou de `windows\senha_plaxis3d.txt` (fora do Git).
 
@@ -44,6 +52,7 @@ O JSON é o contrato v1 do app de locação, com `radiers`, `estacas` e `solo`
 
 - `divisao_carga.csv`: carga nas estacas, no contato e α, na fase Radier e ao longo da fase Carga
 - `radier_curva.csv`: carga × recalque do centro, dos vértices e dos pilares (sem o peso próprio)
+- `radier_placa.csv`, `radier_resumo.csv`: recalque, momentos e cortantes da placa, como no programa do radier
 - `estacas_N.csv` e `estacas_resumo.csv`: força normal, atrito e ponta de cada estaca
 - `modelo_info.json` e `extracao_log.json`: cada comando enviado e qual grafia funcionou
 

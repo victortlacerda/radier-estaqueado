@@ -120,6 +120,10 @@ def ler(caminho):
 def derivados(caso):
     """Tudo que o modelo precisa: o der do radier mais estacas, materiais e a lista de estacas de cada radier."""
     estacas, por, av = associar(caso["radiers"], caso["estacas"])
+    ex = [c["nome"] for c in caso["camadas"] if "exemplo" in str(c.get("nome", "")).lower()]
+    if ex:
+        av.insert(0, f"SOLO DE EXEMPLO ({', '.join(ex)}): os parâmetros são fictícios e o resultado só serve para testar o "
+                     "programa. Troque pelos da sua sondagem.")
     dentro = [e for e in estacas if e["radier"]]
     fora = [e["nome"] for e in estacas if not e["radier"]]
     if not dentro:

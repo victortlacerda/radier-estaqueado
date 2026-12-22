@@ -6,3 +6,5 @@ senha_plaxis3d.txt
 *.p3d
 *.p3dlog
 *.p3d.*
+# cópia da página, só no computador; a original fica no plaxis3d-automacao
+locacao-fundacoes/

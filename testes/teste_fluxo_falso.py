@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Monta, calcula e lê um radier estaqueado com um plxscripting FALSO (o de estacas/testes).
+"""Monta, calcula e lê um radier estaqueado com um plxscripting FALSO (o de estacas/testes, completado pelo de radier/testes).
 Números do Output inventados: testa o fluxo, os comandos enviados e as contas, não as grafias da API real."""
 import copy
 import csv
@@ -13,6 +13,8 @@ sys.path.insert(0, str(AQUI.parent))
 import radier_estaqueado3d as pacote  # noqa: E402
 
 sys.path.insert(0, str(Path(pacote._achar("estacas", "estacas3d")) / "testes" / "fakes"))
+sys.path.insert(0, str(Path(pacote._achar("radier", "radier3d")) / "testes"))
+import plaxis_falso  # noqa: E402  (o falso das estacas mais a placa, do repositório radier)
 import plxscripting.easy as F  # noqa: E402
 
 import programa_radier_estaqueado as P  # noqa: E402
@@ -60,14 +62,13 @@ def init(self, entrada):
 
 
 F.Output.__init__, F.Output.getresults = init, getresults
-F.Input.neginterface = lambda self, s: (self._cmd("neginterface", s), self._novo("NegativeInterface"))[1]
 
 BASE = json.load(open(AQUI.parent / "exemplos" / "radier_estaqueado_exemplo_plaxis3d.json", encoding="utf-8"))
 tmp = tempfile.TemporaryDirectory()
 
 
 def rodar(dados, *op):
-    F.LOG.clear()
+    plaxis_falso.ligar()
     F.SAIDA = None
     arq = Path(tmp.name) / "caso_plaxis3d.json"
     arq.write_text(json.dumps(dados), encoding="utf-8")
@@ -114,6 +115,11 @@ checar(len(meio) == 8 and all(abs(num(x["estacas_kN"]) - 6 * (100 + 900 * num(x[
        "cada passo usa a força daquele passo")
 curva = list(csv.DictReader(open(pasta / "radier_curva.csv", encoding="utf-8-sig"), delimiter=";"))
 checar(curva and abs(max(num(x["carga_kN"]) for x in curva) - r["carga_kN"]) < .1, "curva do radier com a carga do radier")
+res = json.load(open(pasta / "resultado.json", encoding="utf-8"))
+checar(abs(res["resumo"][0]["recalque_max_mm"] - 48) < .01 and (pasta / "radier_placa.csv").is_file() and len(res["estacas"]) == 6
+       and res["divisao"][-1]["final"] and len(res["radiers"][0]["estacas"]) == 6, "recalque, momentos, forças e divisão no mesmo resultado")
+checar(not any("não veio" in a or "não consegui" in a for a in res["avisos"]), f"sem aviso de leitura {res['avisos']}")
+checar(any("SOLO DE EXEMPLO" in a for a in res["avisos"]), "solo de exemplo é avisado no resultado")
 textos = "".join(p.read_text(encoding="utf-8", errors="ignore") for p in pasta.rglob("*") if p.suffix in (".json", ".csv"))
 checar("segredo123" not in textos, "senha não vai para arquivo")
 cod, p2 = rodar(BASE)
@@ -171,5 +177,6 @@ d = C.derivados(C.de_contrato(D)[0])
 checar(d["dominio"]["profundidade"] == 19 and any("abaixo da ponta" in a for a in d["avisos"]), "domínio raso é aprofundado e avisado")
 
 tmp.cleanup()
-print(f"\n{len(falhas)} falha(s)")
-sys.exit(1 if falhas else 0)
+if __name__ == "__main__":
+    print(f"\n{len(falhas)} falha(s)")
+    sys.exit(1 if falhas else 0)

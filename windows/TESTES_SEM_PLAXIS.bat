@@ -7,4 +7,5 @@ cd /d "%~dp0.."
 rem Testes com um PLAXIS falso.
 %PY% testes\teste_contas.py
 %PY% testes\teste_fluxo_falso.py
+%PY% testes\teste_app.py
 pause

@@ -1,31 +1,28 @@
 # -*- coding: utf-8 -*-
-"""Lê o Output do radier estaqueado e grava CSV e gráficos. Reaproveita a leitura de estacas3d.extrair.
+"""Lê o Output do radier estaqueado e grava CSV e gráficos.
 
-  - curva carga × recalque dos pontos do radier (carga = ΣMstage × carga do radier, sem o peso próprio);
+  - curva carga × recalque, mapas da placa e pressão na interface: leitura de radier3d.extrair;
   - força normal ao longo de cada estaca no fim da fase Carga;
   - divisão da carga entre estacas e contato, no fim da fase Radier (só peso próprio) e ao longo da fase Carga.
 A leitura da força normal é [não testado] no PLAXIS real. Compressão positiva.
 """
 from __future__ import annotations
 
-import csv
 import json
 import os
 
 from estacas3d.api import ErroPlaxis, opcional, tentar, valor
-from estacas3d.extrair import Extrator, _n, _vals, graficos, mstage, resumo_estacas
+from estacas3d.extrair import _n, _vals, mstage, resumo_estacas
+from radier3d.extrair import ExtratorRadier, _csv
 
 from .contas import conferir_divisao, divisao
 
 PASSOS_DIVISAO = 8
 
 
-class ExtratorRadierEstaqueado(Extrator):
-    def __init__(self, g_i, senha, info, **k):
-        # a curva de cada ponto usa a carga do radier inteiro
-        F = {r["nome"]: r["carga_kN"] for r in info["radiers"]}
-        cargas = [{"alvo": p["alvo"], "F": F[p["radier"]]} for p in info["nomes"].get("curva") or []]
-        super().__init__(g_i, senha, dict(info, cargas=cargas), **k)
+class ExtratorRadierEstaqueado(ExtratorRadier):
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
         self.avisos = []
 
     def _fase(self, nome):
@@ -84,45 +81,31 @@ class ExtratorRadierEstaqueado(Extrator):
         return linhas
 
     def extrair(self, pasta):
-        self.abrir_output()
-        curva = opcional(self.log, "curva", self.curva) or []
+        arqs = super().extrair(pasta)           # abre o Output e grava os arquivos do radier
         por = opcional(self.log, "forças nas estacas", self.forcas) or {}
         div = opcional(self.log, "divisão da carga", self.divisoes) or []
+        if not any(por.values()):
+            self.avisos.append("a força normal nas estacas não veio do Output; veja extracao_log.json.")
         if not any(x["final"] for x in div):
             self.avisos.append("não consegui ler a divisão final da carga entre estacas e solo; veja extracao_log.json.")
-        self.dados = {"curva": curva, "N": por, "resumo": resumo_estacas(self.info, por), "divisao": div}
-        os.makedirs(pasta, exist_ok=True)
-        arqs = _gravar(pasta, self.dados)
+        self.dados.update(N=por, estacas=resumo_estacas(self.info, por) if any(por.values()) else [], divisao=div)
+        arqs.update(_gravar(pasta, self.dados))
         with open(os.path.join(pasta, "extracao_log.json"), "w", encoding="utf-8") as fh:
             json.dump(self.log, fh, ensure_ascii=False, indent=1)
         return arqs
 
 
-def _csv(pasta, nome, cab, linhas):
-    p = os.path.join(pasta, nome)
-    with open(p, "w", newline="", encoding="utf-8-sig") as fh:
-        w = csv.writer(fh, delimiter=";")
-        w.writerow(cab)
-        w.writerows(linhas)
-    return p
-
-
 def _gravar(pasta, d):
     arqs = {}
-    if d["curva"]:
-        arqs["curva"] = _csv(pasta, "radier_curva.csv", ["ponto", "passo", "SumMstage", "carga_kN", "recalque_mm"],
-                             [[r["ponto"], r["passo"], _n(r["SumMstage"]), _n(r["carga_kN"], 1), _n(r["recalque_mm"], 3)]
-                              for r in d["curva"]])
-    if any(d["N"].values()):
+    if d["estacas"]:
         arqs["N"] = _csv(pasta, "estacas_N.csv", ["estaca", "z_m", "N_kN_compressao_positiva"],
                          [[k, _n(r["z"], 3), _n(r["N"], 1)] for k, rs in d["N"].items() for r in rs])
         ch = ["N_topo_kN", "N_ponta_kN", "atrito_kN", "R_lateral_kN", "R_ponta_kN", "R_total_kN", "mobilizado_pct"]
-        arqs["resumo"] = _csv(pasta, "estacas_resumo.csv", ["estaca"] + ch,
-                              [[r["estaca"]] + [_n(r.get(k), 1) for k in ch] for r in d["resumo"]])
+        arqs["estacas"] = _csv(pasta, "estacas_resumo.csv", ["estaca"] + ch,
+                               [[r["estaca"]] + [_n(r.get(k), 1) for k in ch] for r in d["estacas"]])
     if d["divisao"]:
         ch = ["carga_kN", "peso_radier_kN", "total_kN", "estacas_kN", "contato_kN"]
         arqs["divisao"] = _csv(pasta, "divisao_carga.csv", ["radier", "fase", "SumMstage"] + ch + ["alfa"],
                                [[r["radier"], r["etapa"], _n(r["SumMstage"])] + [_n(r[k], 1) for k in ch] + [_n(r["alfa"], 3)]
                                 for r in d["divisao"]])
-    arqs.update(graficos(pasta, d["curva"], d["N"]))
     return arqs
