@@ -1,0 +1,175 @@
+# -*- coding: utf-8 -*-
+"""Monta, calcula e lê um radier estaqueado com um plxscripting FALSO (o de estacas/testes).
+Números do Output inventados: testa o fluxo, os comandos enviados e as contas, não as grafias da API real."""
+import copy
+import csv
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+AQUI = Path(__file__).resolve().parent
+sys.path.insert(0, str(AQUI.parent))
+import radier_estaqueado3d as pacote  # noqa: E402
+
+sys.path.insert(0, str(Path(pacote._achar("estacas", "estacas3d")) / "testes" / "fakes"))
+import plxscripting.easy as F  # noqa: E402
+
+import programa_radier_estaqueado as P  # noqa: E402
+from estacas3d.entrada import ErroEntrada  # noqa: E402
+from radier_estaqueado3d import contas as C  # noqa: E402
+
+falhas = []
+
+
+def checar(cond, msg):
+    print(("ok    " if cond else "FALHA ") + msg)
+    if not cond:
+        falhas.append(msg)
+
+
+# ---------------------------------------------------------------- Output: N no topo = 100 kN na fase Radier e 100 + 900·ΣMstage na Carga
+def fase_saida(nome, n):
+    f = F.Phase(nome)
+    f._p["Steps"] = F.Valor([F.Obj(f"{nome}_{i}", Reached=F.Obj("Reached", SumMstage=F.Valor(i / n))) for i in range(1, n + 1)])
+    return f
+
+
+NAO_GUARDADOS = set()
+
+
+def getresults(self, passo, tipo, loc):
+    if str(passo) in NAO_GUARDADOS:
+        raise RuntimeError("passo não guardado")
+    campo = str(tipo).split(".")[-1]
+    m = float(passo.Reached.SumMstage) if str(passo).startswith("Carga") else 0.0
+    out = {k: [] for k in "XYZN"}
+    for x, y, zt, zp in self.e.geom:
+        for k in range(10, -1, -1):                       # da ponta para o topo: a ordem não pode importar
+            for c, v in zip("XYZN", (x, y, zt + (zp - zt) * k / 10, -(100 + 900 * m) * (1 - .7 * k / 10))):
+                out[c].append(v)
+    return out.get(campo, [0.0] * len(out["X"]))
+
+
+_init = F.Output.__init__
+
+
+def init(self, entrada):
+    _init(self, entrada)
+    self.Phases = [fase_saida("InitialPhase", 1), fase_saida("Estacas", 1), fase_saida("Radier", 3), fase_saida("Carga", 20)]
+
+
+F.Output.__init__, F.Output.getresults = init, getresults
+F.Input.neginterface = lambda self, s: (self._cmd("neginterface", s), self._novo("NegativeInterface"))[1]
+
+BASE = json.load(open(AQUI.parent / "exemplos" / "radier_estaqueado_exemplo_plaxis3d.json", encoding="utf-8"))
+tmp = tempfile.TemporaryDirectory()
+
+
+def rodar(dados, *op):
+    F.LOG.clear()
+    F.SAIDA = None
+    arq = Path(tmp.name) / "caso_plaxis3d.json"
+    arq.write_text(json.dumps(dados), encoding="utf-8")
+    antes = set((Path(tmp.name) / "r").glob("*"))
+    cod = P.main([str(arq), "--senha", "segredo123", "--pasta", str(Path(tmp.name) / "r"), *op])
+    novas = set((Path(tmp.name) / "r").glob("*")) - antes
+    return cod, (novas.pop() if novas else None)
+
+
+def recusa(dados):
+    try:
+        C.derivados(C.de_contrato(dados)[0])
+    except (ErroEntrada, ValueError) as e:
+        return str(e)
+    return ""
+
+
+cod, pasta = rodar(BASE)
+info = json.load(open(pasta / "modelo_info.json", encoding="utf-8"))
+checar(cod == 0 and info["ok"], f"montou, calculou e leu ({info.get('erro')})")
+cmd = [c[0] for c in F.LOG]
+checar(cmd.count("embeddedbeam") == 6 and cmd.count("plate") == 1 and cmd.count("pointload") == 6 and cmd.count("surfload") == 1,
+       "6 estacas, 1 placa, 6 pilares e a carga distribuída; nenhuma carga solta nas estacas")
+vigas = [c for c in F.LOG if c[0] == "embeddedbeam"]
+checar(all(v[1][2] == info["radiers"][0]["z"] for v in vigas), "topo das estacas no plano da placa")
+checar(info["nomes"]["fases"] == ["Estacas", "Radier", "Carga"], "fases na ordem Estacas, Radier, Carga")
+ativ = [(str(c[1]), str(c[2])) for c in F.LOG if c[0] == "activate"]
+fases = {str(c[1]): c[3] for c in F.LOG if c[0] == "set" and c[2] == "Identification" and str(c[1]).startswith("Phase")}
+checar(fases[ativ[0][1]] == "Estacas" and ativ[0][0] == "EmbeddedBeams" and fases[ativ[1][1]] == "Radier"
+       and ativ[1][0].startswith("Plate") and {fases[f] for _, f in ativ[2:]} == {"Carga"}, "cada objeto ativado na fase certa")
+checar(not any(c[0] == "set" and c[2] == "Connection" for c in F.LOG), "ligação rígida: fica o padrão do PLAXIS")
+
+with open(pasta / "divisao_carga.csv", encoding="utf-8-sig") as fh:
+    div = list(csv.DictReader(fh, delimiter=";"))
+num = lambda t: float(t.replace(",", "."))  # noqa: E731
+r = info["radiers"][0]
+fim, ini = div[-1], div[0]
+checar(ini["fase"] == "Radier" and num(ini["estacas_kN"]) == 600 and num(ini["carga_kN"]) == 0, "fase Radier: só o peso próprio")
+checar(num(fim["SumMstage"]) == 1 and num(fim["estacas_kN"]) == 6000
+       and abs(num(fim["total_kN"]) - r["carga_kN"] - r["peso_aplicado_kN"]) < .1
+       and abs(num(fim["alfa"]) - 6000 / (r["carga_kN"] + r["peso_aplicado_kN"])) < 1e-3, "divisão final fecha com o equilíbrio")
+meio = [x for x in div if x["fase"] == "Carga"]
+checar(len(meio) == 8 and all(abs(num(x["estacas_kN"]) - 6 * (100 + 900 * num(x["SumMstage"]))) < .2 for x in meio),
+       "cada passo usa a força daquele passo")
+curva = list(csv.DictReader(open(pasta / "radier_curva.csv", encoding="utf-8-sig"), delimiter=";"))
+checar(curva and abs(max(num(x["carga_kN"]) for x in curva) - r["carga_kN"]) < .1, "curva do radier com a carga do radier")
+textos = "".join(p.read_text(encoding="utf-8", errors="ignore") for p in pasta.rglob("*") if p.suffix in (".json", ".csv"))
+checar("segredo123" not in textos, "senha não vai para arquivo")
+cod, p2 = rodar(BASE)
+checar(cod == 0 and p2.name == pasta.name + "_2", "rodar de novo não apaga o resultado anterior")
+cod, p3 = None, None
+F.LOG.clear()
+F.SAIDA = None
+checar(P.main([str(pasta / "caso.json"), "--so-conferir"]) == 0 and not F.LOG, "caso.json salvo abre de novo; conferir não toca no PLAXIS")
+
+NAO_GUARDADOS.update({"Carga_20"})
+cod, p4 = rodar(BASE)
+log4 = json.load(open(p4 / "extracao_log.json", encoding="utf-8"))
+d4 = list(csv.DictReader(open(p4 / "divisao_carga.csv", encoding="utf-8-sig"), delimiter=";"))
+checar(num(d4[-1]["SumMstage"]) < 1 and any("[ignorado] divisão" in x for x in log4), "passo sem resultado é pulado, sem inventar valor")
+NAO_GUARDADOS.clear()
+
+D = copy.deepcopy(BASE)
+D["radiers"][0].update(ligacao_estacas="rotulada", interface=True)
+cod, _ = rodar(D)
+checar(cod == 0 and [c[3] for c in F.LOG if c[0] == "set" and c[2] == "Connection"] == ["Hinged"] * 6, "ligação rotulada vai para as 6 estacas")
+checar("neginterface" in [c[0] for c in F.LOG], "interface sob a placa")
+_set = F.Obj.__setattr__
+
+
+def sem_ligacao(self, k, v):
+    if k.startswith("Connection"):
+        raise RuntimeError("propriedade recusada")
+    _set(self, k, v)
+
+
+F.Obj.__setattr__ = sem_ligacao
+cod, p5 = rodar(D)
+checar(cod == 1 and "calculate" not in [c[0] for c in F.LOG], "ligação recusada pelo PLAXIS: para antes de calcular")
+F.Obj.__setattr__ = _set
+
+# ---------------------------------------------------------------- entrada
+D = copy.deepcopy(BASE)
+D["estacas"][0].update(z_topo=0, comprimento=13, carga_kN=500)
+D["estacas"].append(dict(BASE["estacas"][0], nome="E9", x=25))
+caso, _ = C.de_contrato(D)
+der = C.derivados(caso)
+A = " ".join(der["avisos"])
+checar(len(der["estacas"]) == 6 and "E9" in A and "carga informada em 1" in A and der["estacas"][0]["z_topo"] == -1
+       and der["estacas"][0]["z_ponta"] == -13, "estaca fora, carga na estaca e topo desalinhado são tratados e avisados")
+D = copy.deepcopy(BASE)
+del D["solo"]
+checar("falta o solo" in recusa(D), "sem solo: recusa")
+D = copy.deepcopy(BASE)
+del D["solo"]["camadas"][1]["qs"]
+checar("qs" in recusa(D), "camada sem q_s: recusa")
+checar("não tem estacas" in recusa(dict(BASE, estacas=[])) and "radier" in recusa(dict(BASE, radiers=[])), "sem estacas ou sem radier: recusa")
+D = copy.deepcopy(BASE)
+D["dominio_sugerido"] = {"xmin": -20, "xmax": 38, "ymin": -20, "ymax": 32, "profundidade": 14}
+d = C.derivados(C.de_contrato(D)[0])
+checar(d["dominio"]["profundidade"] == 19 and any("abaixo da ponta" in a for a in d["avisos"]), "domínio raso é aprofundado e avisado")
+
+tmp.cleanup()
+print(f"\n{len(falhas)} falha(s)")
+sys.exit(1 if falhas else 0)
