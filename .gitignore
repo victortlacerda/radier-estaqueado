@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+resultados/
+# senha do servidor de scripts: nunca vai para o GitHub
+senha_plaxis3d.txt
+*.p3d
+*.p3dlog
+*.p3d.*
