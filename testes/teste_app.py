@@ -68,6 +68,27 @@ else:
         pg.goto(U)
         checar(pg.evaluate("window.__MODELADOR__") == "radier-estaqueado", "a página sabe qual modelador a abriu")
         pg.evaluate("c => __app.carregarContrato(c)", BASE)
+        # só radier e estacas na tela
+        checar(not any(pg.locator(f'.tool[data-mode="{m}"]').is_visible() == (m == "sapata") for m in ("sapata", "estaca", "radier", "pilar"))
+               and pg.input_value("#mod_malha") and not pg.locator("#dS_L").is_visible(), "ferramentas só de radier e estaca")
+        pg.click("#tabs button[data-t=el]")
+        checar(pg.locator("#dE_D").is_visible() and "apata" not in pg.inner_text("body") and not pg.locator("#dE_carga").is_visible(),
+               "aba Estacas sem sapata e sem carga própria")
+        pg.keyboard.press("s")
+        checar(pg.locator('.tool[data-mode="sel"].on').count() == 1, "tecla S não faz nada")
+        pg.click("#tabs button[data-t=tab]")
+        pg.click("#pasteExample")
+        t = pg.input_value("#pasteTxt")
+        pg.fill("#pasteTxt", "nome\ttipo\tx\ty\nS9\tsapata\t5\t5\nE9\testaca\t5\t5")
+        pg.click("#pasteGo")
+        checar(t.startswith("nome\tx\ty\tD\tcomp\tztopo\nE1") and [q["nome"] for q in pg.evaluate("__app.contrato().estacas")][-1] == "E9"
+               and not pg.evaluate("__app.contrato().sapatas.length") and "não entra" in pg.inner_text("#pasteResult"), "colar traz só estacas e avisa o resto")
+        checar("E9" not in pg.text_content("#warns"), "estaca sob o radier não gera aviso")
+        pg.evaluate("c => __app.carregarContrato(c)", dict(BASE, sapatas=[{"nome": "S1", "x": 4, "y": 4, "L": 1, "W": 1, "d": .5, "cz": -1}],
+                                                           estacas=BASE["estacas"] + [dict(BASE["estacas"][0], nome="E9", x=40)]))
+        W = pg.text_content("#warns")
+        checar("1 sapata(s)" in W and "fora do radier" in W and "E9" in W, "sapata do arquivo e estaca fora do radier são avisadas")
+        pg.evaluate("c => __app.carregarContrato(c)", BASE)
         pg.click("#tabs button[data-t=rad]")
         pg.select_option("#rad0_lig", "rotulada")
         checar(pg.evaluate("__app.contrato().radiers[0].ligacao_estacas") == "rotulada", "ligação das estacas escolhida na tela")

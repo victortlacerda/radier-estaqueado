@@ -20,7 +20,7 @@ Pelo GitHub: `radier` (ramo `feat/radier`) e `plaxis3d-automacao`, que ainda gua
 ## Como usar
 
 1. Dois cliques em **`APP_RADIER_ESTAQUEADO.bat`**. O app abre em `http://127.0.0.1:8791`; deixe a janela preta aberta.
-2. Aba **Radier**: contorno, pilares e a ligação com as estacas. Aba **Elementos** ou **Coordenadas**: as estacas. Aba
+2. A tela só tem radier e estacas. Aba **Radier**: contorno, pilares e a ligação. Aba **Estacas** ou **Coordenadas**: as estacas. Aba
    **Solo**: camadas, com q_s e q_b.
 3. Com o PLAXIS 3D Input aberto e o servidor de scripts ativo, use a aba **PLAXIS 3D** e **Rodar no PLAXIS 3D**. O projeto
    aberto no PLAXIS **é fechado**; o app pede confirmação antes.
