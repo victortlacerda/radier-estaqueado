@@ -41,10 +41,10 @@ novo nele fecharia o que está aberto. Essa conferência vem da pasta `estaca`; 
 A senha do 3D é pedida a cada rodada, ou lida de `PLAXIS_PASSWORD` ou de `windows\senha_plaxis3d.txt` (fora do Git).
 
 O JSON é o contrato v1 do app de locação, com `radiers`, `estacas` e `solo`
-(`locacao-fundacoes/CONTRATO.md`, no `plaxis3d-automacao`). Há oito prontos em `exemplos/`, **todos com
+(`locacao-fundacoes/CONTRATO.md`, no `plaxis3d-automacao`). Há nove prontos em `exemplos/`, **todos com
 solo fictício**: cinco iguais, exceto pela seção dos pilares e pelo refino; `L_escavado` (contorno em L, escavação, dois tipos de
 estaca, estacas fora do eixo dos pilares) e `dois_radiers_ligacoes` (um com ligação rotulada e interface, outro com ligação livre); e
-`interface_escavado` (interface e escavação).
+`interface_escavado` (interface e escavação), mais o teste `interface_escavado_folga`, com a interface 1 m além da borda, que por enquanto exige o ramo `feat/radier` do `radier`.
 
 ## O que o programa faz
 
@@ -160,7 +160,7 @@ com a carga conferida e a leitura completa:
 
 ## O que ainda não rodou no real
 
-1. Interface prolongada além da borda do radier, para confirmar a interpretação acima.
+1. `interface_escavado_folga`: interface 1 m além da borda do radier, para confirmar a interpretação acima.
 2. Outras medidas de estaca, pilar e placa, para saber se o limite de 0,5 m acompanha o diâmetro da estaca ou a espessura da placa.
 3. O uso pela tela do app, do contorno ao resultado.
 
