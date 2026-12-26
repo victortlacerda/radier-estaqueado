@@ -156,7 +156,10 @@ def derivados(caso):
             av.append(f"radier {r['nome']}: sem estacas embaixo.")
         else:                       # visto no real com pilar de seção sobre a estaca; com carga em ponto ali, ela esconde o pico
             av.append(f"radier {r['nome']}: momentos e cortantes da placa junto ao topo das estacas não servem para dimensionar. A "
-                      "estaca se liga à placa em um ponto, e ali surgem picos, que podem ser os máximos da tabela e do mapa.")
+                      "estaca se liga à placa em um ponto, e ali surgem picos, que crescem com o refino e podem ser os máximos da "
+                      "tabela e do mapa. No exemplo rodado no PLAXIS real (estaca de 0,50 m, pilar de 0,40 m, placa de 0,80 m), os "
+                      "valores só ficaram estáveis a partir de 0,50 m do eixo da estaca. No seu caso, rode com dois refinos e compare "
+                      "fora dessa região.")
     der["avisos"] = list(dict.fromkeys(av + der["avisos"] + est["avisos"]))
     return der
 

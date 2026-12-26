@@ -162,7 +162,7 @@ checar(not any("não veio" in a or "não consegui" in a for a in res["avisos"]),
 faces = info["nomes"]["refino"]["R1"]
 checar(faces and all(f["depois"] == 0.5 for f in faces) and not any("não foi aplicado" in a for a in res["avisos"]),
        f"refino aplicado nas faces do radier e lido de volta {faces}")
-checar(any("junto ao topo das estacas não servem para dimensionar" in a for a in res["avisos"]), "aviso dos picos no topo das estacas no resultado")
+checar(any("junto ao topo das estacas não servem para dimensionar" in a and "a partir de 0,50 m do eixo" in a for a in res["avisos"]), "aviso dos picos no topo das estacas no resultado")
 checar(any("SOLO DE EXEMPLO" in a for a in res["avisos"]), "solo de exemplo é avisado no resultado")
 textos = "".join(p.read_text(encoding="utf-8", errors="ignore") for p in pasta.rglob("*") if p.suffix in (".json", ".csv"))
 checar("segredo123" not in textos, "senha não vai para arquivo")

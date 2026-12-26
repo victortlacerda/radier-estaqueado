@@ -96,26 +96,37 @@ não para projeto.
 Explicação provável, não testada: a estaca reage em um ponto da placa e a carga do pilar está espalhada; com carga em ponto
 bem em cima da estaca, as duas se anulam e o pico não aparece. O app avisa isso na tela.
 
-**Malha mais fina.** O caso do pilar rodou também com refino 0,25 (e17df0e): α 0,661 e recalque máximo de 6,53 mm, quase iguais.
-Valores extremos na placa, por distância ao eixo da estaca mais próxima:
+**A partir de que distância os valores servem.** O caso do pilar rodou com quatro malhas: refino 0,5 e 0,25 no radier todo, e 0,25
+com refino próprio dos pilares de 0,05 e 0,035 (5fe41a5). O α ficou entre 0,658 e 0,663, e o recalque máximo, entre 6,50 e 6,55 mm.
+Valores extremos na placa, por distância ao eixo da estaca mais próxima (momentos em kNm/m, cortante em kN/m):
 
-| Distância | Nós, 0,5 → 0,25 | M11 mín / máx, 0,5 | M11 mín / máx, 0,25 | M22 mín / máx, 0,5 | M22 mín / máx, 0,25 | Maior cortante, 0,5 → 0,25 |
-|---|---|---|---|---|---|---|
-| até 0,3 m | 78 → 78 | −166 / +120 | −161 / +108 | −97 / +117 | −95 / +104 | 1.007 → 1.033 |
-| 0,3 a 0,5 m | 23 → 48 | −130 / +6 | −129 / 0 | −65 / +2 | −64 / −6 | 101 → 96 |
-| 0,5 a 1 m | 143 → 172 | −130 / 0 | −125 / −6 | −62 / −5 | −60 / −10 | 74 → 64 |
-| mais de 1 m | 497 → 1.163 | −122 / +1 | −117 / 0 | −66 / +1 | −61 / +1 | 45 → 49 |
+| Distância | Grandeza | 0,5 | 0,25 | 0,25 + pilares 0,05 | 0,25 + pilares 0,035 |
+|---|---|---|---|---|---|
+| até 0,3 m | nós | 78 | 78 | 482 | 504 |
+| | M11 máx | +120 | +108 | +228 | +214 |
+| | maior cortante | 1.007 | 1.033 | 4.758 | 4.794 |
+| 0,3 a 0,5 m | M11 mín | −130 | −129 | −136 | −139 |
+| | M22 mín | −65 | −64 | −68 | −70 |
+| | maior cortante | 101 | 96 | 108 | 124 |
+| mais de 0,5 m | M11 mín | −130 | −125 | −124 | −126 |
+| | M22 mín | −66 | −61 | −61 | −61 |
+| | maior cortante | 74 | 64 | 58 | 61 |
 
-Momentos em kNm/m e cortantes em kN/m. A mais de 0,5 m do eixo, os momentos extremos mudaram de 4 a 7 %, e o maior cortante,
-14 %. **Até 0,3 m, a comparação não prova que os picos convergem:** o número de nós ali é o mesmo nas duas malhas, ou seja, o
-refino não chegou ao trecho do pico. O aviso da tela continua valendo.
+- **Até 0,3 m: não servem.** Ao refinar, o momento dobrou e o cortante quase quintuplicou. As duas malhas mais finas dão valores
+  parecidos porque a seção do pilar ficou com os mesmos 69 nós; isso não é convergência. O cortante tem a ordem de grandeza de
+  N ÷ (2πr), o de uma força concentrada, que cresce sem limite perto do ponto (interpretação).
+- **De 0,3 a 0,5 m:** ainda crescem com o refino.
+- **A mais de 0,5 m:** com refino 0,25 ou menor, os extremos de momento mudam até 2 %, e o maior cortante, até 9 %. Com refino 0,5, os
+  momentos ficam até 7 % maiores, e o cortante, cerca de 20 %. Ponto a ponto, o cortante perto de 0,5 m ainda difere entre as
+  malhas; a diferença some por volta de 1 m.
+
+Esse limite de 0,5 m vale para o exemplo: estaca de 0,50 m bem no centro de um pilar de 0,40 × 0,40 m, placa de 0,80 m. Não foi testado com
+outras medidas nem com estaca fora do pilar. Valor estável com a malha também não substitui a verificação de punção e de flexão
+nas seções da norma.
 
 ## O que ainda não rodou no real
 
-1. Malha mais fina dentro da área dos pilares, onde ficam também os topos das estacas do exemplo, para saber se os picos
-   convergem. São dois casos, iguais ao de refino 0,25 no resto: `radier_estaqueado_exemplo_pilar_040_refino_025_pilares_0050_plaxis3d.json`
-   (elemento pedido de 0,19 m) e `..._pilares_0035_plaxis3d.json` (0,13 m). Se os picos mudarem pouco de um para o outro, convergem;
-   se crescerem, vêm da estaca reagindo em um ponto. Confira que `nos_secao`, em `resultado.json`, passa bem de 9 e cresce.
+1. Outras medidas de estaca, pilar e placa, para saber se o limite de 0,5 m acompanha o diâmetro da estaca ou a espessura da placa.
 2. Ligação rotulada ou livre, escavação e interface sob a placa.
 3. Mais de um radier, contorno não retangular, estacas de tipos diferentes e estacas fora do eixo dos pilares.
 
