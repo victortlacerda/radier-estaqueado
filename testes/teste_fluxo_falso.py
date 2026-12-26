@@ -22,6 +22,7 @@ from estaca.plaxis3d.entrada import ErroEntrada  # noqa: E402
 from estaca.plaxis3d import api  # noqa: E402
 from radier_estaqueado3d import contas as C  # noqa: E402
 from radier_estaqueado3d.extrair import nome_da_fase  # noqa: E402
+from radier3d import modelo as RM  # noqa: E402
 
 P.servidor.saida_utf8()
 IN3, OUT3, IN2 = (f"C:\\Program Files\\Bentley\\{x}.exe" for x in ("Plaxis3DInput", "Plaxis3DOutput", "Plaxis2DXInput"))
@@ -70,49 +71,35 @@ def init(self, entrada):
 
 plaxis_falso.Saida.__init__, F.Output.getresults = init, getresults
 
-# ---------------------------------------------------------------- cargas no modo Staged, como no PLAXIS real (24.02.00.1144): as de
-# superfície que se sobrepõem viram SurfaceLoad_1_SurfaceLoad_2_1 e ficam todas com o valor da primeira, sem erro
-class PorFase:
-    def __init__(self, padrao):
-        self.padrao, self.fases = padrao, {}
-
-    def __getitem__(self, fase):
-        return F.Valor(self.fases.get(str(fase), self.padrao))
+# ---------------------------------------------------------------- valor por fase, como no PLAXIS real (24.02.00.1144): o plxscripting
+# devolve um PlxProxyIPDouble, que float() recusa com TypeError e print() mostra. O .value ali não foi visto no real.
+MODO = {"value": True, "str": True}
 
 
-_surfload, _stages, _activate = (getattr(plaxis_falso.Entrada, k) for k in ("surfload", "gotostages", "activate"))
-SEM_LEITURA, NAO_ATIVAR = [False], set()
+class Proxy:
+    def __init__(self, v):
+        self.v = v
+
+    def __str__(self):
+        return str(self.v) if MODO["str"] else "PlxProxyIPDouble"
+
+    @property
+    def value(self):
+        if not MODO["value"]:
+            raise TypeError("sem value por fase")
+        return self.v
 
 
-def surfload(self, poly):
-    s = _surfload(self, poly)
-    self.__dict__.setdefault("area_da_carga", []).append((s, [q[:2] for q in dict((str(a), b) for a, b in self.poligonos)[str(poly)]]))
-    return s
+_por_fase = plaxis_falso.PorFase.__getitem__
 
 
-def gotostages(self):
-    _stages(self)
-    areas, sup, pon = self.__dict__.pop("area_da_carga", []), F.Colecao("SurfaceLoads"), F.Colecao("PointLoads")
-    for i, (s, pts) in enumerate(areas):
-        mae = next((m for m, q in areas[:i] if all(C.distancia_borda(x, y, q) > -1e-6 for x, y in pts)), None)
-        nome = f"{mae}_{s}_1" if mae is not None else f"{s}_1"
-        sup.append(F.Obj(nome, sigz=PorFase((mae if mae is not None else s).sigz.value), Active=PorFase(False)))
-    for p in self.PointLoads:
-        pon.append(F.Obj(f"{p}_1", Fz=PorFase(p.Fz.value), Active=PorFase(False)))
-    self.SurfaceLoads, self.PointLoads = sup, pon
-    if SEM_LEITURA[0]:
-        for o in sup + pon:
-            o._p.pop("Active")
+def com_proxy(self, fase):
+    v = _por_fase(self, fase)
+    return Proxy(getattr(v, "v", v))
 
 
-def activate(self, obj, fase):
-    _activate(self, obj, fase)
-    for o in list(self.SurfaceLoads) + list(self.PointLoads):
-        if C.componentes(str(o)) & {str(obj)} and str(obj) not in NAO_ATIVAR and "Active" in o._p:
-            o.Active.fases[str(fase)] = True
-
-
-plaxis_falso.Entrada.surfload, plaxis_falso.Entrada.gotostages, plaxis_falso.Entrada.activate = surfload, gotostages, activate
+plaxis_falso.PorFase.__getitem__ = com_proxy
+plaxis_falso.PorFase.echo = lambda self: "sem eco"
 
 BASE = json.load(open(AQUI.parent / "exemplos" / "radier_estaqueado_exemplo_plaxis3d.json", encoding="utf-8"))
 tmp = tempfile.TemporaryDirectory()
@@ -200,43 +187,52 @@ d4 = list(csv.DictReader(open(p4 / "divisao_carga.csv", encoding="utf-8-sig"), d
 checar(num(d4[-1]["SumMstage"]) < 1 and any("[ignorado] divisão" in x for x in log4), "passo sem resultado é pulado, sem inventar valor")
 NAO_GUARDADOS.clear()
 
-# a carga que ficou ativa é relida e tem de bater com a do caso
-lida = info["nomes"]["carga_conferida"]
-checar(abs(lida["aplicada_kN"] - 8560) < .01 and len(info["nomes"]["cargas_lidas"]) == 7, "carga em ponto: relidos os 8.560 kN antes de calcular")
-NAO_ATIVAR.add("PointLoad_2")
-cod, p6 = rodar(BASE)
-checar(cod == 1 and "calculate" not in [c[0] for c in F.LOG] and "7.160 kN" in json.load(open(p6 / "modelo_info.json", encoding="utf-8"))["erro"],
-       "um pilar que não foi ativado: para antes de calcular")
-NAO_ATIVAR.clear()
+# a carga que ficou ativa é relida por radier3d, com as estacas no modelo, e tem de bater com a do caso
+def sem_calculo():
+    return "calculate" not in [c[0] for c in F.LOG]
 
-# pilar com seção
+
+def lida(pasta):
+    return json.load(open(pasta / "modelo_info.json", encoding="utf-8"))
+
+
+c1 = info["nomes"]["conferencia_cargas"]
+checar(abs(c1["ativo_kN"] - 8560) < .01 and len(c1["objetos"]) == 7, "carga em ponto: relidos os 8.560 kN antes de calcular")
+MODO["value"] = False
+cod, p6 = rodar(BASE)
+checar(cod == 0 and abs(lida(p6)["nomes"]["conferencia_cargas"]["ativo_kN"] - 8560) < .01, "sem .value por fase: lê pelo texto e calcula")
+MODO["str"] = False
+cod, p6 = rodar(BASE)
+checar(cod == 1 and sem_calculo(), f"nenhuma forma de leitura funciona: para antes de calcular ({lida(p6)['erro'][:90]})")
+MODO.update(value=True, str=True)
+plaxis_falso.FALHAS.add("ponto")
+cod, _ = rodar(BASE)
+checar(cod == 1 and sem_calculo(), "um pilar que não foi ativado: para antes de calcular")
+plaxis_falso.FALHAS.clear()
+
+# pilar com seção sobre a carga distribuída, com uma estaca embaixo de cada um
 S = json.load(open(AQUI.parent / "exemplos" / "radier_estaqueado_exemplo_pilar_040_plaxis3d.json", encoding="utf-8"))
-checar("o PLAXIS perde a carga" in recusa(S) and rodar(S)[0] != 0 and not F.LOG, "pilar com seção e carga distribuída: recusa sem tocar no PLAXIS")
-cargas = C.RC.cargas                                    # um radier3d sem a recusa: monta as duas cargas, uma de cada vez
-C.RC.cargas = lambda rs, fator=1.0: (cargas([dict(x, pilares=[]) for x in rs], fator) + cargas([dict(x, q_kPa=0) for x in rs], fator))
-cod, p7 = rodar(S)
-i7 = json.load(open(p7 / "modelo_info.json", encoding="utf-8"))
-checar(cod == 1 and "calculate" not in [c[0] for c in F.LOG] and "2.160 kN" in i7["erro"] and "8.560 kN" in i7["erro"],
-       f"mesmo sem a recusa, a soma relida pega a perda: {i7['erro']}")
-C.RC.cargas = cargas
-S0 = copy.deepcopy(S)
-S0["radiers"][0]["q_kPa"] = 0
-cod, p8 = rodar(S0)
-i8 = json.load(open(p8 / "modelo_info.json", encoding="utf-8"))
-f8 = list(csv.DictReader(open(p8 / "divisao_carga.csv", encoding="utf-8-sig"), delimiter=";"))[-1]
-cmd = [c[0] for c in F.LOG]
-checar(cod == 0 and cmd.count("pointload") == 0 and cmd.count("surfload") == 6 and num(f8["carga_kN"]) == 6400
-       and abs(i8["nomes"]["carga_conferida"]["aplicada_kN"] - 6400) < .01, "pilar com seção, sem distribuída: calcula, com 6.400 kN conferidos")
-checar(len(i8["nomes"]["refino"]["R1"]) == 7, "refino no radier e nas 6 áreas dos pilares")
-checar(P.main([str(p8 / "caso.json"), "--so-conferir"]) == 0 and '"a": 0.4' in (p8 / "caso.json").read_text(encoding="utf-8"),
+for modo in (True, False):
+    MODO["value"] = modo
+    cod, p7 = rodar(S)
+    i7 = lida(p7)
+    checar(cod == 0 and abs(i7["nomes"]["conferencia_cargas"]["ativo_kN"] - 8560) < .01, f"pilar com seção: 8.560 kN ativos (.value {modo})")
+MODO["value"] = True
+f7 = list(csv.DictReader(open(p7 / "divisao_carga.csv", encoding="utf-8-sig"), delimiter=";"))[-1]
+checar(all(f7[k] == fim[k] for k in ("carga_kN", "total_kN", "estacas_kN", "contato_kN", "alfa")), "a divisão usa a mesma carga total")
+checar(len(i7["nomes"]["refino"]["R1"]) == 7, "refino no radier e nas 6 áreas dos pilares")
+checar(P.main([str(p7 / "caso.json"), "--so-conferir"]) == 0 and '"a": 0.4' in (p7 / "caso.json").read_text(encoding="utf-8"),
        "a seção do pilar continua no caso.json salvo")
-SEM_LEITURA[0] = True
-cod, _ = rodar(S0)
-checar(cod == 1 and "calculate" not in [c[0] for c in F.LOG], "cargas ilegíveis com pilar de seção: para antes de calcular")
-cod, p9 = rodar(BASE)
-checar(cod == 0 and any("não consegui reler as cargas" in a for a in json.load(open(p9 / "modelo_info.json", encoding="utf-8"))["avisos"]),
-       "cargas ilegíveis com carga em ponto: calcula e avisa")
-SEM_LEITURA[0] = False
+for falha in ("sigz", "some"):
+    plaxis_falso.FALHAS.add(falha)
+    cod, _ = rodar(S)
+    checar(cod == 1 and sem_calculo(), f"carga do pilar perdida ({falha}): para antes de calcular")
+    plaxis_falso.FALHAS.clear()
+conferir = RM.RadierPlaxis3D.conferir_cargas
+del RM.RadierPlaxis3D.conferir_cargas
+cod, _ = rodar(BASE)
+checar(cod != 0 and "new" not in [c[0] for c in F.LOG], "pasta radier antiga, sem a conferência: recusa antes de new()")
+RM.RadierPlaxis3D.conferir_cargas = conferir
 
 D = copy.deepcopy(BASE)
 D["radiers"][0].update(ligacao_estacas="rotulada", interface=True)

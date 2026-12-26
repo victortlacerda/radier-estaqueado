@@ -18,7 +18,6 @@ from __future__ import annotations
 import copy
 import json
 import math
-import re
 
 from estaca.plaxis3d import contrato_locacao as CL
 from estaca.plaxis3d import entrada as E
@@ -82,55 +81,6 @@ def conferir_divisao(d):
     if a < 0:
         return ["a soma das forças no topo das estacas deu tração; confira a leitura no Output."]
     return []
-
-
-# ---------------------------------------------------------------------- carga que chegou ao PLAXIS
-# Cargas de superfície sobrepostas são fundidas pelo PLAXIS 3D: visto no real (24.02) com pilar de seção sobre carga distribuída,
-# em que todas ficaram com o valor da distribuída e a dos pilares sumiu sem erro. radier3d.contas.cargas recusa essa combinação;
-# aqui fica a segunda trava, que relê as cargas e vale para qualquer outra perda.
-def componentes(nome):
-    """Cargas que formam um pedaço do modo Staged: "SurfaceLoad_1_SurfaceLoad_7_1" -> {"SurfaceLoad_1", "SurfaceLoad_7"}."""
-    return frozenset(re.findall(r"(?:Surface|Point)Load_\d+", nome))
-
-
-def carga_aplicada(cargas, pedacos):
-    """Carga vertical ativa no modelo (kN, para baixo) pelos valores relidos do PLAXIS.
-    cargas: as do caso com "objeto" (nome no modo Structures); pedacos: [{"nome", "valor", "ativa"}], sigz em kPa ou Fz em kN.
-    A área de cada pedaço vem do caso: onde há pilar, a seção dele; na distribuída, o que sobra da área do radier.
-    Quem não aparece em pedacos conta como zero, e a soma não bate com a do caso."""
-    por = {c["objeto"]: c for c in cargas}
-    grupos = {}
-    for p in pedacos:
-        comp = componentes(p["nome"]) & set(por)
-        if comp:
-            grupos.setdefault(comp, set()).add(round(p["valor"], 6) if p["ativa"] else 0.0)
-    for comp, vals in grupos.items():
-        if len(vals) > 1:
-            raise ErroEntrada(f"pedaços de {', '.join(sorted(comp))} com valores diferentes: {sorted(vals)}")
-    area = {k: c["F"] / c["q"] for k, c in por.items() if c.get("q")}
-
-    def menor(comp):
-        return min(comp, key=lambda k: area[k])
-    total = 0.0
-    for comp, vals in grupos.items():
-        v = -next(iter(vals))
-        if not comp <= set(area):                 # carga em ponto
-            total += v
-            continue
-        A = area[menor(comp)]
-        if len(comp) == 1:
-            A -= sum(area[menor(o)] for o in grupos if len(o) > 1 and comp < o and menor(o) not in comp)
-        total += v * A
-    return total
-
-
-def conferir_carga(cargas, pedacos):
-    """(aplicada, prevista) em kN. Recusa se diferirem mais que 0,5 %."""
-    aplicada, prevista = carga_aplicada(cargas, pedacos), sum(c["F"] for c in cargas)
-    if abs(aplicada - prevista) > max(0.5, 0.005 * prevista):
-        raise ErroEntrada(f"a carga que ficou ativa no PLAXIS soma {br(aplicada, 0)} kN, e a do caso, {br(prevista, 0)} kN. "
-                          "Parei antes de calcular; veja cargas_lidas em modelo_info.json.")
-    return aplicada, prevista
 
 
 # ---------------------------------------------------------------------- caso
