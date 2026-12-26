@@ -228,6 +228,13 @@ S25 = json.load(open(AQUI.parent / "exemplos" / "radier_estaqueado_exemplo_pilar
 cod, p8 = rodar(S25)
 checar(cod == 0 and [f["depois"] for f in lida(p8)["nomes"]["refino"]["R1"]] == [0.25] * 7 and dict(S25, projeto=0, modelo_radier=0)
        == dict(S, projeto=0, modelo_radier=0), "exemplo de refino 0,25: só o refino muda, aplicado nas 7 faces")
+for t, fator in (("0050", 0.05), ("0035", 0.035)):
+    SP = json.load(open(AQUI.parent / "exemplos" / f"radier_estaqueado_exemplo_pilar_040_refino_025_pilares_{t}_plaxis3d.json", encoding="utf-8"))
+    cod, p9 = rodar(SP)
+    faces = sorted(f["depois"] for f in lida(p9)["nomes"]["refino"]["R1"])
+    r9 = json.load(open(p9 / "resultado.json", encoding="utf-8"))
+    checar(cod == 0 and faces == [fator] * 6 + [0.25] and not any("malha sob os pilares" in x for x in r9["avisos"])
+           and "nos_secao" in r9["resumo"][0]["pilares"][0], f"refino próprio dos pilares, {fator}: 6 áreas com ele e o resto com 0,25")
 for falha in ("sigz", "some"):
     plaxis_falso.FALHAS.add(falha)
     cod, _ = rodar(S)

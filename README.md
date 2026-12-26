@@ -41,7 +41,7 @@ novo nele fecharia o que está aberto. Essa conferência vem da pasta `estaca`; 
 A senha do 3D é pedida a cada rodada, ou lida de `PLAXIS_PASSWORD` ou de `windows\senha_plaxis3d.txt` (fora do Git).
 
 O JSON é o contrato v1 do app de locação, com `radiers`, `estacas` e `solo`
-(`locacao-fundacoes/CONTRATO.md`, no `plaxis3d-automacao`). Há três prontos em `exemplos/`, iguais
+(`locacao-fundacoes/CONTRATO.md`, no `plaxis3d-automacao`). Há cinco prontos em `exemplos/`, iguais
 exceto pela seção dos pilares e pelo refino; **o solo deles é fictício**.
 
 ## O que o programa faz
@@ -52,6 +52,7 @@ exceto pela seção dos pilares e pelo refino; **o solo deles é fictício**.
 | Topo da estaca | levado ao plano da placa, mantendo a ponta, até 1 m de diferença; acima disso o caso é recusado |
 | Carga | só pelo radier (distribuída e pilares); a carga digitada em cada estaca não é usada, com aviso |
 | Seção do pilar | com `a` e `b`, a carga entra distribuída nessa área; sem eles entra em um ponto, com aviso: os picos de momento e cortante crescem com o refino e não servem para dimensionar |
+| Refino dos pilares | `refino_pilares`, opcional, vale só nas áreas dos pilares com seção. O elemento pedido ali é fator da malha × diagonal do modelo × refino e precisa ficar bem menor que o lado do pilar; se não ficar, o app avisa e sugere um valor |
 | Conferência da carga | antes de calcular, o programa `radier` relê as cargas ativas na fase Carga e para se a soma não for a do caso ou se não conseguir ler (`nomes.conferencia_cargas` em `modelo_info.json`). Com uma pasta `radier` antiga, sem isso, o programa se recusa a rodar |
 | Ligação | `ligacao_estacas` do radier: `rigida` (padrão do PLAXIS), `rotulada` ou `livre`; se o PLAXIS recusar a escolhida, para antes de calcular |
 | Fases | Initial (K0) → [Escavação] → Estacas → Radier (peso próprio) → Carga |
@@ -111,8 +112,10 @@ refino não chegou ao trecho do pico. O aviso da tela continua valendo.
 
 ## O que ainda não rodou no real
 
-1. Malha mais fina dentro da área dos pilares, para saber se os picos no topo das estacas convergem. Refinar o radier inteiro
-   para 0,25 não mudou a malha ali.
+1. Malha mais fina dentro da área dos pilares, onde ficam também os topos das estacas do exemplo, para saber se os picos
+   convergem. São dois casos, iguais ao de refino 0,25 no resto: `radier_estaqueado_exemplo_pilar_040_refino_025_pilares_0050_plaxis3d.json`
+   (elemento pedido de 0,19 m) e `..._pilares_0035_plaxis3d.json` (0,13 m). Se os picos mudarem pouco de um para o outro, convergem;
+   se crescerem, vêm da estaca reagindo em um ponto. Confira que `nos_secao`, em `resultado.json`, passa bem de 9 e cresce.
 2. Ligação rotulada ou livre, escavação e interface sob a placa.
 3. Mais de um radier, contorno não retangular, estacas de tipos diferentes e estacas fora do eixo dos pilares.
 
