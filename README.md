@@ -106,7 +106,7 @@ Valores extremos na placa, por distância ao eixo da estaca mais próxima:
 | mais de 1 m | 497 → 1.163 | −122 / +1 | −117 / 0 | −66 / +1 | −61 / +1 | 45 → 49 |
 
 Momentos em kNm/m e cortantes em kN/m. A mais de 0,5 m do eixo, os momentos extremos mudaram de 4 a 7 %, e o maior cortante,
-13 %. **Até 0,3 m, a comparação não prova que os picos convergem:** o número de nós ali é o mesmo nas duas malhas, ou seja, o
+14 %. **Até 0,3 m, a comparação não prova que os picos convergem:** o número de nós ali é o mesmo nas duas malhas, ou seja, o
 refino não chegou ao trecho do pico. O aviso da tela continua valendo.
 
 ## O que ainda não rodou no real
