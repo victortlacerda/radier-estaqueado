@@ -66,6 +66,9 @@ exceto pela seção dos pilares e pelo refino; **o solo deles é fictício**.
 - `estacas_N.csv` e `estacas_resumo.csv`: força normal, atrito e ponta de cada estaca
 - `modelo_info.json` e `extracao_log.json`: cada comando enviado e qual grafia funcionou
 
+Se o Output do PLAXIS parar de responder durante a leitura, o programa o abre de novo uma vez. O que ainda faltar faz o resultado
+sair como **INCOMPLETO** (saída 1), dizendo o que não veio; o projeto calculado fica salvo. Isso só foi testado com PLAXIS simulado.
+
 α = soma das forças no topo das estacas ÷ (carga aplicada + peso aplicado do radier). α = 1: só as estacas carregam; α = 0:
 só o solo. O contato é a diferença entre os dois, não uma leitura direta, e inclui a subpressão, se houver.
 

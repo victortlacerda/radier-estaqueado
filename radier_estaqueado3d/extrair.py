@@ -4,6 +4,7 @@
   - curva carga × recalque, mapas da placa e pressão na interface: leitura de radier3d.extrair;
   - força normal ao longo de cada estaca no fim da fase Carga;
   - divisão da carga entre estacas e contato, no fim da fase Radier (só peso próprio) e ao longo da fase Carga.
+Se o Output cair, abre de novo uma vez; o que não vier vai para self.faltas, e o resultado sai como incompleto.
 Força normal e divisão da carga já lidas no PLAXIS real (24.02.00.1144). Compressão positiva.
 """
 from __future__ import annotations
@@ -29,7 +30,7 @@ def nome_da_fase(fase):
 class ExtratorRadierEstaqueado(ExtratorRadier):
     def __init__(self, *a, **k):
         super().__init__(*a, **k)
-        self.avisos = []
+        self.avisos, self.terminou = [], False
 
     def _fase(self, nome):
         for f in self.g_o.Phases:
@@ -89,17 +90,27 @@ class ExtratorRadierEstaqueado(ExtratorRadier):
 
     def extrair(self, pasta):
         arqs = super().extrair(pasta)           # abre o Output e grava os arquivos do radier
-        por = opcional(self.log, "forças nas estacas", self.forcas) or {}
-        div = opcional(self.log, "divisão da carga", self.divisoes) or []
-        if not any(por.values()):
-            self.avisos.append("a força normal nas estacas não veio do Output; veja extracao_log.json.")
-        if not any(x["final"] for x in div):
-            self.avisos.append("não consegui ler a divisão final da carga entre estacas e solo; veja extracao_log.json.")
+        por = self._ler_etapa("a força normal", lambda: opcional(self.log, "forças nas estacas", self.forcas)) or {}
+        div = self._ler_etapa("a divisão da carga", lambda: opcional(self.log, "divisão da carga", self.divisoes)) or []
+        self.faltas += _faltas(self.info, por, div)
         self.dados.update(N=por, estacas=resumo_estacas(self.info, por) if any(por.values()) else [], divisao=div)
         arqs.update(_gravar(pasta, self.dados))
         with open(os.path.join(pasta, "extracao_log.json"), "w", encoding="utf-8") as fh:
             json.dump(self.log, fh, ensure_ascii=False, indent=1)
+        self.terminou = True
         return arqs
+
+
+def _faltas(info, por, div):
+    """O que é desta parte e não veio do Output: qualquer item torna o resultado incompleto."""
+    out, sem = [], [e["nome"] for e in info["estacas"] if not por.get(e["nome"])]
+    if sem:
+        out.append("a força normal " + ("nas estacas" if len(sem) == len(info["estacas"]) else "em " + ", ".join(sem[:6])))
+    lidos = {x["radier"] for x in div if x["final"]}
+    sem = [r["nome"] for r in info["radiers"] if r["estacas"] and r["nome"] not in lidos]
+    if sem:
+        out.append("a divisão final da carga entre estacas e solo em " + ", ".join(sem[:6]))
+    return out
 
 
 def _gravar(pasta, d):

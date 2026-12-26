@@ -39,6 +39,12 @@ def executar(*a):
     res = _executar_radier(*a)
     if ex:
         res["avisos"] += ex[0].avisos
+        falta = ex[0].aviso_incompleto()
+        if not ex[0].terminou:
+            falta = falta or "o PLAXIS calculou, mas a leitura dos resultados parou no meio"
+        if falta and not res.get("incompleto"):      # radier3d pode já ter marcado
+            res["ok"], res["incompleto"] = False, True
+            res["erro"] = "; ".join(x for x in (res.get("erro"), falta + ". Rode de novo; detalhes em extracao_log.json") if x)
     der = a[3]
     for r in res["radiers"]:                            # para a tela desenhar as estacas em planta
         r["estacas"] = [{c: e[c] for c in ("nome", "x", "y", "D")} for e in der["estacas"] if e["radier"] == r["nome"]]
@@ -58,6 +64,9 @@ def pasta_antiga():
     if not hasattr(api, "exigir_plaxis3d"):
         return ("a pasta estaca está desatualizada: falta a conferência de que é o PLAXIS 3D que atende na porta. "
                 "Sem ela, um projeto aberto no PLAXIS 2D poderia ser fechado. Atualize a pasta estaca.")
+    if not hasattr(api, "ConexaoPerdida"):
+        return ("a pasta estaca está desatualizada: ela não percebe quando o Output do PLAXIS fecha durante a leitura. "
+                "Atualize a pasta estaca.")
     if not hasattr(RM.RadierPlaxis3D, "conferir_cargas"):
         return ("a pasta radier está desatualizada: falta a conferência das cargas antes de calcular. "
                 "Sem ela, a carga dos pilares poderia se perder sem aviso. Atualize a pasta radier.")

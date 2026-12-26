@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 """Monta, calcula e lê um radier estaqueado com um plxscripting FALSO (o de estacas/testes, completado pelo de radier/testes).
 Números do Output inventados: testa o fluxo, os comandos enviados e as contas, não as grafias da API real."""
+import contextlib
 import copy
 import csv
+import io
 import json
 import sys
 import tempfile
@@ -46,7 +48,19 @@ def fase_saida(nome, n, codigo):
 NAO_GUARDADOS = set()
 
 
+class RedeCaiu(OSError):
+    """Como requests.exceptions.ConnectionError: não é a do Python, só tem o mesmo nome."""
+
+
+RedeCaiu.__name__ = "ConnectionError"
+QUEDA = {"depois_de": None, "volta": True, "aberturas": 0}      # o Output cai depois de n leituras; "volta" = abrir de novo resolve
+
+
 def getresults(self, passo, tipo, loc):
+    if QUEDA["depois_de"] is not None:
+        QUEDA["depois_de"] -= 1
+        if QUEDA["depois_de"] < 0:
+            raise RedeCaiu("Max retries exceeded: WinError 10061")
     if str(passo) in NAO_GUARDADOS:
         raise RuntimeError("passo não guardado")
     campo = str(tipo).split(".")[-1]
@@ -70,6 +84,17 @@ def init(self, entrada):
 
 
 plaxis_falso.Saida.__init__, F.Output.getresults = init, getresults
+_view, _curva = F.Input.view, F.Output.getcurveresults
+
+
+def view(self, fase):
+    QUEDA["aberturas"] += 1
+    if QUEDA["aberturas"] > 1 and QUEDA["volta"]:
+        QUEDA["depois_de"] = None
+    return _view(self, fase)
+
+
+F.Input.view = view
 
 # ---------------------------------------------------------------- valor por fase, como no PLAXIS real (24.02.00.1144): o plxscripting
 # devolve um PlxProxyIPDouble, que float() recusa com TypeError e print() mostra. O .value ali não foi visto no real.
@@ -250,7 +275,44 @@ conferir = RM.RadierPlaxis3D.conferir_cargas
 del RM.RadierPlaxis3D.conferir_cargas
 checar("pasta radier" in (P.servidor.pasta_antiga() or ""), "pasta radier antiga, sem a conferência: não conecta")
 RM.RadierPlaxis3D.conferir_cargas = conferir
+perdida = api.ConexaoPerdida
+del api.ConexaoPerdida
+checar("pasta estaca" in (P.servidor.pasta_antiga() or ""), "pasta estaca antiga, que não percebe a queda: não conecta")
+api.ConexaoPerdida = perdida
 checar(P.servidor.pasta_antiga() is None, "pastas vizinhas atuais: conecta")
+
+# o Output cai durante a leitura (visto no real, com as sapatas): abre de novo uma vez; se não resolver, não pode sair "OK"
+def com_queda(n, volta):
+    QUEDA.update(depois_de=n, volta=volta, aberturas=0)
+    s = io.StringIO()
+    with contextlib.redirect_stdout(s):
+        cod, pasta = rodar(BASE)
+    QUEDA.update(depois_de=None, aberturas=0)
+    return cod, json.load(open(pasta / "resultado.json", encoding="utf-8")), s.getvalue()
+
+
+for n, onde in ((2, "na força normal"), (9, "na divisão da carga")):
+    cod, rq, txt = com_queda(n, True)
+    checar(cod == 0 and rq["ok"] and rq["divisao"] == res["divisao"] and rq["N"] == res["N"], f"Output cai uma vez {onde}: abre de novo e lê tudo")
+    cod, rq, txt = com_queda(n, False)
+    checar(cod == 1 and not rq["ok"] and rq["incompleto"] and "\nINCOMPLETO" in txt and "\nOK" not in txt and "divisão final da carga" in rq["erro"]
+           and ("força normal" in rq["erro"]) == (n == 2) and rq["curva"] and rq["erro"].count("não trouxe") == 1,
+           f"Output cai de vez {onde}: INCOMPLETO, saída 1, com o que foi lido")
+    checar(not any(x["final"] for x in rq["divisao"]), "nenhuma divisão parcial passa por final")
+
+
+def curva_cai(self, *a):
+    raise RedeCaiu("Max retries exceeded: WinError 10061")
+
+
+F.Output.getcurveresults = curva_cai
+cod, rq, txt = com_queda(None, False)
+checar(cod == 1 and rq["incompleto"] and "\nOK" not in txt, "Output cai de vez na curva do radier: INCOMPLETO")
+F.Output.getcurveresults = _curva
+NAO_GUARDADOS.add("Carga_20")
+cod, rq, txt = com_queda(None, True)
+checar(cod == 1 and rq["incompleto"] and "divisão final da carga entre estacas e solo em R1" in rq["erro"], "último passo ilegível, sem queda: também é incompleto")
+NAO_GUARDADOS.clear()
 
 D = copy.deepcopy(BASE)
 D["radiers"][0].update(ligacao_estacas="rotulada", interface=True)
