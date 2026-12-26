@@ -14,6 +14,7 @@ import os
 import re
 
 from estaca.plaxis3d.api import ErroPlaxis, opcional, tentar, valor
+from estaca.plaxis3d.entrada import br
 from estaca.plaxis3d.extrair import _n, _vals, mstage, resumo_estacas
 from radier3d.extrair import ExtratorRadier, _csv
 
@@ -93,12 +94,24 @@ class ExtratorRadierEstaqueado(ExtratorRadier):
         por = self._ler_etapa("a força normal", lambda: opcional(self.log, "forças nas estacas", self.forcas)) or {}
         div = self._ler_etapa("a divisão da carga", lambda: opcional(self.log, "divisão da carga", self.divisoes)) or []
         self.faltas += _faltas(self.info, por, div)
+        self.avisos += _fuste_ligacao_livre(self.info, por)
         self.dados.update(N=por, estacas=resumo_estacas(self.info, por) if any(por.values()) else [], divisao=div)
         arqs.update(_gravar(pasta, self.dados))
         with open(os.path.join(pasta, "extracao_log.json"), "w", encoding="utf-8") as fh:
             json.dump(self.log, fh, ensure_ascii=False, indent=1)
         self.terminou = True
         return arqs
+
+
+def _fuste_ligacao_livre(info, por):
+    """Na ligação livre o topo dá zero; mostra a maior força lida no fuste, que é a que interessa à estaca."""
+    out = []
+    for r in info["radiers"]:
+        lidos = [(p["N"], p["z"], k) for k in r["estacas"] for p in por.get(k) or []] if r["ligacao_estacas"] == "livre" else []
+        if lidos:
+            N, z, nome = max(lidos)
+            out.append(f"radier {r['nome']}: ligação livre; a maior força normal lida no fuste foi {br(N, 0)} kN, em {nome}, z = {br(z)} m.")
+    return out
 
 
 def _faltas(info, por, div):

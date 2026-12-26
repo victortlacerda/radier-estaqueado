@@ -78,7 +78,7 @@ def conferir_divisao(d):
     if a > 1.02:
         return [f"as estacas somam {br(100 * a, 0)} % da carga: mais do que o total aplicado. Pode ser atrito negativo "
                 "sob o radier ou leitura errada da força no topo; confira no Output."]
-    if a < 0:
+    if a < -0.01:           # com ligação livre, o real deu -0,2 kN em 4.250: ruído, não tração
         return ["a soma das forças no topo das estacas deu tração; confira a leitura no Output."]
     return []
 
@@ -154,6 +154,10 @@ def derivados(caso):
         r["estacas"], r["R_estacas_kN"] = n, sum(R[k] for k in n)
         if not n:
             av.append(f"radier {r['nome']}: sem estacas embaixo.")
+        elif r["ligacao_estacas"] == "livre":       # no real: N no topo zero, e até 320 kN no meio do fuste
+            av.append(f"radier {r['nome']}: com ligação livre, o topo das estacas não recebe carga do radier. A parcela das estacas (medida "
+                      "no topo) e o mobilizado saem zero por definição; isso não quer dizer que elas não trabalham. O solo passa carga a "
+                      "elas pelo fuste: veja a força normal ao longo da estaca em estacas_N.csv.")
         else:                       # visto no real com pilar de seção sobre a estaca; com carga em ponto ali, ela esconde o pico
             av.append(f"radier {r['nome']}: momentos e cortantes da placa junto ao topo das estacas não servem para dimensionar. A "
                       "estaca se liga à placa em um ponto, e ali surgem picos, que crescem com o refino e podem ser os máximos da "
