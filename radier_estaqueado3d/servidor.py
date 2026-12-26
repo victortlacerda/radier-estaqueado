@@ -11,7 +11,7 @@ from radier3d.servidor import S, gravar_resultado  # noqa: F401  (usados pelo pr
 
 from . import RAIZ, contas
 from .extrair import ExtratorRadierEstaqueado
-from .modelo import rodar
+from .modelo import RM, rodar
 
 PORTA = 8791
 APP = "radier-estaqueado-plaxis3d"
@@ -53,14 +53,24 @@ S.RAIZ, S.RESULTADOS = RAIZ, RAIZ / "resultados"
 S.PAGINA = achar_pagina()
 
 
-def _sem_trava(*a, **k):
-    raise api.ErroPlaxis("a pasta estaca está desatualizada: falta a conferência de que é o PLAXIS 3D que atende na porta. "
-                         "Sem ela, um projeto aberto no PLAXIS 2D poderia ser fechado. Atualize a pasta estaca.")
+def pasta_antiga():
+    """O que falta nas pastas vizinhas para rodar com segurança, ou None."""
+    if not hasattr(api, "exigir_plaxis3d"):
+        return ("a pasta estaca está desatualizada: falta a conferência de que é o PLAXIS 3D que atende na porta. "
+                "Sem ela, um projeto aberto no PLAXIS 2D poderia ser fechado. Atualize a pasta estaca.")
+    if not hasattr(RM.RadierPlaxis3D, "conferir_cargas"):
+        return ("a pasta radier está desatualizada: falta a conferência das cargas antes de calcular. "
+                "Sem ela, a carga dos pilares poderia se perder sem aviso. Atualize a pasta radier.")
+    return None
 
 
-# A conferência fica em estaca.plaxis3d.api.conectar(), por onde passam o app e o programa. Sem ela, não conecta.
-if not hasattr(api, "exigir_plaxis3d"):
-    api.conectar = _sem_trava
+def _nao_conectar(*a, **k):
+    raise api.ErroPlaxis(pasta_antiga())
+
+
+# O app e o programa conectam por estaca.plaxis3d.api.conectar(). Faltando uma das travas, não conecta.
+if pasta_antiga():
+    api.conectar = _nao_conectar
 
 
 def saida_utf8():

@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import os
 
-from estaca.plaxis3d.api import ErroPlaxis, achar, definir, nome_de, opcional, tentar, valor
+from estaca.plaxis3d.api import achar, definir, nome_de, opcional, tentar, valor
 from radier3d import modelo as RM
 
 from .contas import LIGACOES
@@ -70,9 +70,6 @@ CHAVES_ESTACA = ("nome", "x", "y", "z_topo", "z_ponta", "D", "comprimento", "mat
 
 def rodar(s_i, g_i, caso, der, pasta, senha=None, calcular=True, eco=print):
     """radier3d.modelo.rodar com as estacas; completa o modelo_info.json."""
-    # é radier3d que relê as cargas ativas e para se a soma não for a do caso; sem isso, cargas sobrepostas se perdem sem erro
-    if not hasattr(RM.RadierPlaxis3D, "conferir_cargas"):
-        raise ErroPlaxis("a pasta radier é antiga e não confere as cargas antes de calcular; atualize-a")
     info = RM.rodar(s_i, g_i, caso, der, pasta, senha=senha, calcular=calcular, eco=eco, classe=RadierEstaqueadoPlaxis3D)
     info["tipo"] = "radier_estaqueado"
     info["estacas"] = [{k: e[k] for k in CHAVES_ESTACA} for e in der["estacas"]]

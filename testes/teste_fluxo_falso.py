@@ -230,9 +230,9 @@ for falha in ("sigz", "some"):
     plaxis_falso.FALHAS.clear()
 conferir = RM.RadierPlaxis3D.conferir_cargas
 del RM.RadierPlaxis3D.conferir_cargas
-cod, _ = rodar(BASE)
-checar(cod != 0 and "new" not in [c[0] for c in F.LOG], "pasta radier antiga, sem a conferência: recusa antes de new()")
+checar("pasta radier" in (P.servidor.pasta_antiga() or ""), "pasta radier antiga, sem a conferência: não conecta")
 RM.RadierPlaxis3D.conferir_cargas = conferir
+checar(P.servidor.pasta_antiga() is None, "pastas vizinhas atuais: conecta")
 
 D = copy.deepcopy(BASE)
 D["radiers"][0].update(ligacao_estacas="rotulada", interface=True)
