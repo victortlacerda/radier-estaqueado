@@ -162,6 +162,7 @@ checar(not any("não veio" in a or "não consegui" in a for a in res["avisos"]),
 faces = info["nomes"]["refino"]["R1"]
 checar(faces and all(f["depois"] == 0.5 for f in faces) and not any("não foi aplicado" in a for a in res["avisos"]),
        f"refino aplicado nas faces do radier e lido de volta {faces}")
+checar(any("junto ao topo das estacas não servem para dimensionar" in a for a in res["avisos"]), "aviso dos picos no topo das estacas no resultado")
 checar(any("SOLO DE EXEMPLO" in a for a in res["avisos"]), "solo de exemplo é avisado no resultado")
 textos = "".join(p.read_text(encoding="utf-8", errors="ignore") for p in pasta.rglob("*") if p.suffix in (".json", ".csv"))
 checar("segredo123" not in textos, "senha não vai para arquivo")
@@ -223,6 +224,10 @@ checar(all(f7[k] == fim[k] for k in ("carga_kN", "total_kN", "estacas_kN", "cont
 checar(len(i7["nomes"]["refino"]["R1"]) == 7, "refino no radier e nas 6 áreas dos pilares")
 checar(P.main([str(p7 / "caso.json"), "--so-conferir"]) == 0 and '"a": 0.4' in (p7 / "caso.json").read_text(encoding="utf-8"),
        "a seção do pilar continua no caso.json salvo")
+S25 = json.load(open(AQUI.parent / "exemplos" / "radier_estaqueado_exemplo_pilar_040_refino_025_plaxis3d.json", encoding="utf-8"))
+cod, p8 = rodar(S25)
+checar(cod == 0 and [f["depois"] for f in lida(p8)["nomes"]["refino"]["R1"]] == [0.25] * 7 and dict(S25, projeto=0, modelo_radier=0)
+       == dict(S, projeto=0, modelo_radier=0), "exemplo de refino 0,25: só o refino muda, aplicado nas 7 faces")
 for falha in ("sigz", "some"):
     plaxis_falso.FALHAS.add(falha)
     cod, _ = rodar(S)

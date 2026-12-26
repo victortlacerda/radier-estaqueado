@@ -3,8 +3,9 @@
 Monta, calcula e lê o radier com estacas trabalhando juntos: placa apoiada no solo mais estacas *embedded beam*. Mostra
 quanto da carga vai para as estacas e quanto vai para o solo sob o radier.
 
-> **Rodou no PLAXIS real** (26/12/2026, PLAXIS 3D 24.02.00.1144): o exemplo, com **solo fictício**, foi montado, calculado e
-> lido até o fim, com a divisão da carga. Só esse caso rodou no real; o que falta está em "O que ainda não rodou no real".
+> **Rodou no PLAXIS real** (26/12/2026, PLAXIS 3D 24.02.00.1144): os exemplos com carga em ponto e com pilar de 0,40 × 0,40 m,
+> ambos com **solo fictício**, foram montados, calculados e lidos até o fim, com a divisão da carga. **Momentos e cortantes
+> junto ao topo das estacas não servem para dimensionar.** O que falta está em "O que ainda não rodou no real".
 
 ## Pastas
 
@@ -40,8 +41,8 @@ novo nele fecharia o que está aberto. Essa conferência vem da pasta `estaca`; 
 A senha do 3D é pedida a cada rodada, ou lida de `PLAXIS_PASSWORD` ou de `windows\senha_plaxis3d.txt` (fora do Git).
 
 O JSON é o contrato v1 do app de locação, com `radiers`, `estacas` e `solo`
-(`locacao-fundacoes/CONTRATO.md`, no `plaxis3d-automacao`). Há dois prontos em `exemplos/`, iguais
-exceto pela seção dos pilares; **o solo deles é fictício**.
+(`locacao-fundacoes/CONTRATO.md`, no `plaxis3d-automacao`). Há três prontos em `exemplos/`, iguais
+exceto pela seção dos pilares e pelo refino; **o solo deles é fictício**.
 
 ## O que o programa faz
 
@@ -69,31 +70,38 @@ só o solo. O contato é a diferença entre os dois, não uma leitura direta, e 
 
 ## Rodadas no PLAXIS real
 
-As duas em 26/12/2026, no PLAXIS 3D 24.02.00.1144, com `exemplos/radier_estaqueado_exemplo_plaxis3d.json` (solo fictício).
+Todas em 26/12/2026, no PLAXIS 3D 24.02.00.1144, com os casos de `exemplos/` (solo fictício). Servem para conferir o programa,
+não para projeto.
 
-1. **Primeira:** calculou todas as fases, mas `divisao_carga.csv` não saiu e o comando de refino foi recusado. No Output, o
-   nome da fase vem com o código ("Radier [Phase_2]"), e no modo Mesh a coleção é `Surfaces`, não `Polygons`.
-2. **Segunda**, com as correções (`radier-estaqueado` 2085244, `radier` 5e545c7, `estaca` e841c71): nenhum comando recusado.
+1. **Carga em ponto, primeira vez:** calculou, mas a divisão da carga não saiu e o refino foi recusado. No Output, o nome da
+   fase vem com o código ("Radier [Phase_2]"), e no modo Mesh a coleção é `Surfaces`, não `Polygons`.
+2. **Carga em ponto, corrigido** (2085244, e de novo no 10bedf1, com a conferência da carga): mesmos resultados nas duas vezes.
+3. **Pilar de 0,40 × 0,40 m** (10bedf1, `radier` be73dc0, `estaca` e841c71): o PLAXIS aceitou o topo da estaca dentro da área
+   do pilar e a soma das cargas gravada em cada pedaço sobreposto.
 
-| Fim da fase | Carga + peso (kN) | Estacas (kN) | Contato (kN) | α |
-|---|---|---|---|---|
-| Radier | 1.382,4 | 911,7 | 470,7 | 0,659 |
-| Carga | 9.942,4 | 6.719,5 | 3.222,9 | 0,676 |
+| Fim da fase Carga | Carga em ponto | Pilar 0,40 × 0,40 m |
+|---|---|---|
+| Carga ativa conferida (kN) | 8.560 | 8.560 |
+| Carga + peso (kN) | 9.942,4 | 9.942,4 |
+| Estacas (kN) | 6.719,5 | 6.595,4 |
+| Contato (kN) | 3.222,9 | 3.347,0 |
+| α | 0,676 | 0,663 |
+| Recalque máximo (mm) | 6,46 | 6,50 |
+| M11 mín / máx (kNm/m) | −132 / +1 | −166 / +120 |
+| Maior cortante, em módulo (kN/m) | 49 | 1.007 |
 
-Durante a fase Carga, α ficou entre 0,67 e 0,68. O fator de refino da face do radier era 0,5 antes e depois do comando:
-o exemplo pede o mesmo valor que o PLAXIS já usa ali. Também foram aceitos `Connection` = `Rigid` e a leitura de `X`, `Y`,
-`Z`, `N` e `Tskin` em `ResultTypes.EmbeddedBeam`. Os números servem para conferir o programa, não para projeto.
+**Picos no topo das estacas.** Com a seção do pilar, M11 e M22 chegam a +120 e +117 kNm/m no eixo da estaca, e o cortante, a
+1.000 kN/m a 0,14 m dele. A partir de uns 0,5 m do eixo (um diâmetro), os valores voltam à faixa do caso com carga em ponto.
+Explicação provável, não testada: a estaca reage em um ponto da placa e a carga do pilar está espalhada; com carga em ponto
+bem em cima da estaca, as duas se anulam e o pico não aparece. O app avisa isso na tela.
 
 ## O que ainda não rodou no real
 
-1. Refino diferente de 0,5 (campo **Refino**; menos de 0,5 refina mais).
+1. `exemplos/radier_estaqueado_exemplo_pilar_040_refino_025_plaxis3d.json`: o mesmo caso com malha mais fina. Se os picos junto às
+   estacas crescerem, dependem da malha; se pararem de crescer, convergem. Compare também os valores a mais de 0,5 m do eixo,
+   que devem mudar pouco.
 2. Ligação rotulada ou livre, escavação e interface sob a placa.
-3. A conferência da carga antes de calcular, testada só com PLAXIS simulado. Nos dois exemplos, `ativo_kN` deve dar 8.560.
-4. Pilar com seção: `exemplos/radier_estaqueado_exemplo_pilar_040_plaxis3d.json` (0,40 × 0,40 m, com uma estaca sob cada
-   pilar). No real, a primeira versão do programa do radier **perdeu a carga dos pilares** onde havia também carga distribuída:
-   o PLAXIS funde as cargas sobrepostas e fica com o valor da distribuída. O `radier` agora grava a soma em cada pedaço, só
-   testado com PLAXIS simulado. Confira se α fica perto de 0,68 e se o refino lista também as áreas dos pilares.
-5. Mais de um radier, contorno não retangular e estacas de tipos diferentes.
+3. Mais de um radier, contorno não retangular, estacas de tipos diferentes e estacas fora do eixo dos pilares.
 
 Falta também comparar, no Output, o recalque do topo da estaca com o da placa no mesmo ponto: devem ser iguais.
 

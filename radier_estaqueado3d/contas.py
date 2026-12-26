@@ -154,6 +154,9 @@ def derivados(caso):
         r["estacas"], r["R_estacas_kN"] = n, sum(R[k] for k in n)
         if not n:
             av.append(f"radier {r['nome']}: sem estacas embaixo.")
+        else:                       # visto no real com pilar de seção sobre a estaca; com carga em ponto ali, ela esconde o pico
+            av.append(f"radier {r['nome']}: momentos e cortantes da placa junto ao topo das estacas não servem para dimensionar. A "
+                      "estaca se liga à placa em um ponto, e ali surgem picos, que podem ser os máximos da tabela e do mapa.")
     der["avisos"] = list(dict.fromkeys(av + der["avisos"] + est["avisos"]))
     return der
 
