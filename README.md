@@ -4,7 +4,7 @@ Monta, calcula e lê o radier com estacas trabalhando juntos: placa apoiada no s
 quanto da carga vai para as estacas e quanto vai para o solo sob o radier.
 
 > **Rodou no PLAXIS real** (26/12/2026, PLAXIS 3D 24.02.00.1144): os exemplos com carga em ponto e com pilar de 0,40 × 0,40 m,
-> ambos com **solo fictício**, foram montados, calculados e lidos até o fim, com a divisão da carga. **Momentos e cortantes
+> todos com **solo fictício**, foram montados, calculados e lidos até o fim, com a divisão da carga. **Momentos e cortantes
 > junto ao topo das estacas não servem para dimensionar.** O que falta está em "O que ainda não rodou no real".
 
 ## Pastas
@@ -95,11 +95,24 @@ não para projeto.
 Explicação provável, não testada: a estaca reage em um ponto da placa e a carga do pilar está espalhada; com carga em ponto
 bem em cima da estaca, as duas se anulam e o pico não aparece. O app avisa isso na tela.
 
+**Malha mais fina.** O caso do pilar rodou também com refino 0,25 (e17df0e): α 0,661 e recalque máximo de 6,53 mm, quase iguais.
+Valores extremos na placa, por distância ao eixo da estaca mais próxima:
+
+| Distância | Nós, 0,5 → 0,25 | M11 mín / máx, 0,5 | M11 mín / máx, 0,25 | M22 mín / máx, 0,5 | M22 mín / máx, 0,25 | Maior cortante, 0,5 → 0,25 |
+|---|---|---|---|---|---|---|
+| até 0,3 m | 78 → 78 | −166 / +120 | −161 / +108 | −97 / +117 | −95 / +104 | 1.007 → 1.033 |
+| 0,3 a 0,5 m | 23 → 48 | −130 / +6 | −129 / 0 | −65 / +2 | −64 / −6 | 101 → 96 |
+| 0,5 a 1 m | 143 → 172 | −130 / 0 | −125 / −6 | −62 / −5 | −60 / −10 | 74 → 64 |
+| mais de 1 m | 497 → 1.163 | −122 / +1 | −117 / 0 | −66 / +1 | −61 / +1 | 45 → 49 |
+
+Momentos em kNm/m e cortantes em kN/m. A mais de 0,5 m do eixo, os momentos extremos mudaram de 4 a 7 %, e o maior cortante,
+13 %. **Até 0,3 m, a comparação não prova que os picos convergem:** o número de nós ali é o mesmo nas duas malhas, ou seja, o
+refino não chegou ao trecho do pico. O aviso da tela continua valendo.
+
 ## O que ainda não rodou no real
 
-1. `exemplos/radier_estaqueado_exemplo_pilar_040_refino_025_plaxis3d.json`: o mesmo caso com malha mais fina. Se os picos junto às
-   estacas crescerem, dependem da malha; se pararem de crescer, convergem. Compare também os valores a mais de 0,5 m do eixo,
-   que devem mudar pouco.
+1. Malha mais fina dentro da área dos pilares, para saber se os picos no topo das estacas convergem. Refinar o radier inteiro
+   para 0,25 não mudou a malha ali.
 2. Ligação rotulada ou livre, escavação e interface sob a placa.
 3. Mais de um radier, contorno não retangular, estacas de tipos diferentes e estacas fora do eixo dos pilares.
 
