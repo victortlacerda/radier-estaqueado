@@ -10,10 +10,10 @@ from __future__ import annotations
 import json
 import os
 
-from estaca.plaxis3d.api import achar, definir, nome_de, opcional, tentar, valor
+from estaca.plaxis3d.api import ErroPlaxis, achar, definir, nome_de, opcional, tentar, valor
 from radier3d import modelo as RM
 
-from .contas import LIGACOES
+from .contas import LIGACOES, componentes, conferir_carga
 
 GRAFIAS_LIGACAO = ("Connection", "ConnectionType")
 
@@ -63,6 +63,37 @@ class RadierEstaqueadoPlaxis3D(RM.RadierPlaxis3D):
         tentar(self.log, "activate EmbeddedBeams",
                lambda: g.activate(g.EmbeddedBeams, f), lambda: [g.activate(eb, f) for eb in g.EmbeddedBeams])
         return f
+
+
+    def construir(self, caso, der):
+        fases = super().construir(caso, der)
+        self.conferir_cargas()
+        return fases
+
+    def conferir_cargas(self):
+        """Relê as cargas ativas na fase Carga, no modo Staged construction, e para se a soma não for a do caso: o PLAXIS
+        pode fundir cargas sobrepostas e perder uma delas sem erro. Leitura [não testada no real por este programa]."""
+        fase, cargas = self.fases[-1][1], self.nomes["cargas"]
+
+        def ler():
+            out = []
+            for colecao, campo in (("SurfaceLoads", "sigz"), ("PointLoads", "Fz")):
+                if not any(c["objeto"].startswith(colecao[:-1]) for c in cargas):
+                    continue
+                for o in getattr(self.g_i, colecao):        # sem a coleção não há leitura: melhor falhar que somar zero
+                    if componentes(nome_de(o)):
+                        ativa = str(valor(o.Active[fase])).strip().lower() in ("true", "1")
+                        out.append({"nome": nome_de(o), "ativa": ativa, "valor": float(valor(getattr(o, campo)[fase]))})
+            return out
+        lidas = self.nomes["cargas_lidas"] = opcional(self.log, "reler as cargas da fase Carga", ler)
+        if lidas is None:
+            if any(c.get("cantos") for c in cargas):
+                raise ErroPlaxis("não consegui reler as cargas no PLAXIS, e com pilar de seção informada elas podem se perder. "
+                                 "Parei antes de calcular; veja log_api em modelo_info.json.")
+            self.avisos.append("não consegui reler as cargas no PLAXIS para conferir a soma; confira a fase Carga no projeto.")
+            return
+        aplicada, prevista = conferir_carga(cargas, lidas)
+        self.nomes["carga_conferida"] = {"aplicada_kN": aplicada, "prevista_kN": prevista}
 
 
 CHAVES_ESTACA = ("nome", "x", "y", "z_topo", "z_ponta", "D", "comprimento", "material", "radier", "Rl", "Rp", "R_total")

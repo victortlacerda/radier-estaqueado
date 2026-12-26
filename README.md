@@ -50,7 +50,8 @@ exceto pela seção dos pilares; **o solo deles é fictício**.
 | Estacas do radier | as que têm o centro dentro do contorno; as de fora não entram no modelo, com aviso |
 | Topo da estaca | levado ao plano da placa, mantendo a ponta, até 1 m de diferença; acima disso o caso é recusado |
 | Carga | só pelo radier (distribuída e pilares); a carga digitada em cada estaca não é usada, com aviso |
-| Seção do pilar | com `a` e `b`, a carga entra distribuída nessa área; sem eles entra em um ponto, com aviso: os picos de momento e cortante crescem com o refino e não servem para dimensionar |
+| Seção do pilar | com `a` e `b`, a carga entra distribuída nessa área; sem eles entra em um ponto, com aviso: os picos de momento e cortante crescem com o refino e não servem para dimensionar. **Seção junto com carga distribuída está bloqueada** (ver abaixo) |
+| Conferência da carga | antes de calcular, relê as cargas ativas na fase Carga e para se a soma diferir mais de 0,5 % da do caso; os valores vão para `modelo_info.json` |
 | Ligação | `ligacao_estacas` do radier: `rigida` (padrão do PLAXIS), `rotulada` ou `livre`; se o PLAXIS recusar a escolhida, para antes de calcular |
 | Fases | Initial (K0) → [Escavação] → Estacas → Radier (peso próprio) → Carga |
 | Fundo do modelo | pelo menos máx(5 m; 0,5·L) abaixo da ponta |
@@ -87,9 +88,13 @@ o exemplo pede o mesmo valor que o PLAXIS já usa ali. Também foram aceitos `Co
 
 1. Refino diferente de 0,5 (campo **Refino**; menos de 0,5 refina mais).
 2. Ligação rotulada ou livre, escavação e interface sob a placa.
-3. Pilar com seção: `exemplos/radier_estaqueado_exemplo_pilar_040_plaxis3d.json` (0,40 × 0,40 m, com uma estaca sob cada
-   pilar). A carga total é a mesma, 9.942 kN; confira se α fica perto de 0,68 e se o refino lista também as áreas dos pilares.
-4. Mais de um radier, contorno não retangular e estacas de tipos diferentes.
+3. A conferência da carga antes de calcular, testada só com PLAXIS simulado. No exemplo, `nomes.carga_conferida` deve dar
+   8.560 kN. Se o PLAXIS não deixar reler as cargas, sai um aviso e, com pilar de seção informada, o programa para.
+4. Pilar com seção. No PLAXIS real, com o programa do radier, a carga dos pilares **se perdeu** quando havia também carga
+   distribuída: cargas sobrepostas são fundidas e ficam com o valor da distribuída (entraram 2.160 de 8.560 kN). O programa
+   recusa essa combinação até a correção sair no `radier`; por isso `radier_estaqueado_exemplo_pilar_040_plaxis3d.json` não roda.
+   Deixe a seção em branco ou zere a carga distribuída.
+5. Mais de um radier, contorno não retangular e estacas de tipos diferentes.
 
 Falta também comparar, no Output, o recalque do topo da estaca com o da placa no mesmo ponto: devem ser iguais.
 

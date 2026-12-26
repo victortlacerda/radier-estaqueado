@@ -70,6 +70,50 @@ def init(self, entrada):
 
 plaxis_falso.Saida.__init__, F.Output.getresults = init, getresults
 
+# ---------------------------------------------------------------- cargas no modo Staged, como no PLAXIS real (24.02.00.1144): as de
+# superfície que se sobrepõem viram SurfaceLoad_1_SurfaceLoad_2_1 e ficam todas com o valor da primeira, sem erro
+class PorFase:
+    def __init__(self, padrao):
+        self.padrao, self.fases = padrao, {}
+
+    def __getitem__(self, fase):
+        return F.Valor(self.fases.get(str(fase), self.padrao))
+
+
+_surfload, _stages, _activate = (getattr(plaxis_falso.Entrada, k) for k in ("surfload", "gotostages", "activate"))
+SEM_LEITURA, NAO_ATIVAR = [False], set()
+
+
+def surfload(self, poly):
+    s = _surfload(self, poly)
+    self.__dict__.setdefault("area_da_carga", []).append((s, [q[:2] for q in dict((str(a), b) for a, b in self.poligonos)[str(poly)]]))
+    return s
+
+
+def gotostages(self):
+    _stages(self)
+    areas, sup, pon = self.__dict__.pop("area_da_carga", []), F.Colecao("SurfaceLoads"), F.Colecao("PointLoads")
+    for i, (s, pts) in enumerate(areas):
+        mae = next((m for m, q in areas[:i] if all(C.distancia_borda(x, y, q) > -1e-6 for x, y in pts)), None)
+        nome = f"{mae}_{s}_1" if mae is not None else f"{s}_1"
+        sup.append(F.Obj(nome, sigz=PorFase((mae if mae is not None else s).sigz.value), Active=PorFase(False)))
+    for p in self.PointLoads:
+        pon.append(F.Obj(f"{p}_1", Fz=PorFase(p.Fz.value), Active=PorFase(False)))
+    self.SurfaceLoads, self.PointLoads = sup, pon
+    if SEM_LEITURA[0]:
+        for o in sup + pon:
+            o._p.pop("Active")
+
+
+def activate(self, obj, fase):
+    _activate(self, obj, fase)
+    for o in list(self.SurfaceLoads) + list(self.PointLoads):
+        if C.componentes(str(o)) & {str(obj)} and str(obj) not in NAO_ATIVAR and "Active" in o._p:
+            o.Active.fases[str(fase)] = True
+
+
+plaxis_falso.Entrada.surfload, plaxis_falso.Entrada.gotostages, plaxis_falso.Entrada.activate = surfload, gotostages, activate
+
 BASE = json.load(open(AQUI.parent / "exemplos" / "radier_estaqueado_exemplo_plaxis3d.json", encoding="utf-8"))
 tmp = tempfile.TemporaryDirectory()
 
@@ -156,19 +200,43 @@ d4 = list(csv.DictReader(open(p4 / "divisao_carga.csv", encoding="utf-8-sig"), d
 checar(num(d4[-1]["SumMstage"]) < 1 and any("[ignorado] divisão" in x for x in log4), "passo sem resultado é pulado, sem inventar valor")
 NAO_GUARDADOS.clear()
 
-# pilar com seção: a carga entra na área, com a estaca bem embaixo; a divisão tem de fechar com a mesma carga total
+# a carga que ficou ativa é relida e tem de bater com a do caso
+lida = info["nomes"]["carga_conferida"]
+checar(abs(lida["aplicada_kN"] - 8560) < .01 and len(info["nomes"]["cargas_lidas"]) == 7, "carga em ponto: relidos os 8.560 kN antes de calcular")
+NAO_ATIVAR.add("PointLoad_2")
+cod, p6 = rodar(BASE)
+checar(cod == 1 and "calculate" not in [c[0] for c in F.LOG] and "7.160 kN" in json.load(open(p6 / "modelo_info.json", encoding="utf-8"))["erro"],
+       "um pilar que não foi ativado: para antes de calcular")
+NAO_ATIVAR.clear()
+
+# pilar com seção
 S = json.load(open(AQUI.parent / "exemplos" / "radier_estaqueado_exemplo_pilar_040_plaxis3d.json", encoding="utf-8"))
-sobre = {(p["x"], p["y"]) for p in S["radiers"][0]["pilares"]} & {(e["x"], e["y"]) for e in S["estacas"]}
-cod, p6 = rodar(S)
-i6 = json.load(open(p6 / "modelo_info.json", encoding="utf-8"))
-f6 = list(csv.DictReader(open(p6 / "divisao_carga.csv", encoding="utf-8-sig"), delimiter=";"))[-1]
+checar("o PLAXIS perde a carga" in recusa(S) and rodar(S)[0] != 0 and not F.LOG, "pilar com seção e carga distribuída: recusa sem tocar no PLAXIS")
+cargas = C.RC.cargas                                    # um radier3d sem a recusa: monta as duas cargas, uma de cada vez
+C.RC.cargas = lambda rs, fator=1.0: (cargas([dict(x, pilares=[]) for x in rs], fator) + cargas([dict(x, q_kPa=0) for x in rs], fator))
+cod, p7 = rodar(S)
+i7 = json.load(open(p7 / "modelo_info.json", encoding="utf-8"))
+checar(cod == 1 and "calculate" not in [c[0] for c in F.LOG] and "2.160 kN" in i7["erro"] and "8.560 kN" in i7["erro"],
+       f"mesmo sem a recusa, a soma relida pega a perda: {i7['erro']}")
+C.RC.cargas = cargas
+S0 = copy.deepcopy(S)
+S0["radiers"][0]["q_kPa"] = 0
+cod, p8 = rodar(S0)
+i8 = json.load(open(p8 / "modelo_info.json", encoding="utf-8"))
+f8 = list(csv.DictReader(open(p8 / "divisao_carga.csv", encoding="utf-8-sig"), delimiter=";"))[-1]
 cmd = [c[0] for c in F.LOG]
-checar(cod == 0 and sobre and cmd.count("pointload") == 0 and cmd.count("surfload") == 7 and cmd.count("embeddedbeam") == 6,
-       f"pilar com seção: 6 áreas carregadas, nenhuma carga em ponto, {len(sobre)} estaca(s) sob pilar")
-checar(all(f6[k] == fim[k] for k in ("carga_kN", "total_kN", "estacas_kN", "contato_kN", "alfa")), "a divisão da carga é a mesma da carga em ponto")
-checar(len(i6["nomes"]["refino"]["R1"]) == 7 and not any("pilar" in a for a in i6["avisos"]), "refino no radier e nas 6 áreas dos pilares")
-checar(P.main([str(p6 / "caso.json"), "--so-conferir"]) == 0 and '"a": 0.4' in (p6 / "caso.json").read_text(encoding="utf-8"),
+checar(cod == 0 and cmd.count("pointload") == 0 and cmd.count("surfload") == 6 and num(f8["carga_kN"]) == 6400
+       and abs(i8["nomes"]["carga_conferida"]["aplicada_kN"] - 6400) < .01, "pilar com seção, sem distribuída: calcula, com 6.400 kN conferidos")
+checar(len(i8["nomes"]["refino"]["R1"]) == 7, "refino no radier e nas 6 áreas dos pilares")
+checar(P.main([str(p8 / "caso.json"), "--so-conferir"]) == 0 and '"a": 0.4' in (p8 / "caso.json").read_text(encoding="utf-8"),
        "a seção do pilar continua no caso.json salvo")
+SEM_LEITURA[0] = True
+cod, _ = rodar(S0)
+checar(cod == 1 and "calculate" not in [c[0] for c in F.LOG], "cargas ilegíveis com pilar de seção: para antes de calcular")
+cod, p9 = rodar(BASE)
+checar(cod == 0 and any("não consegui reler as cargas" in a for a in json.load(open(p9 / "modelo_info.json", encoding="utf-8"))["avisos"]),
+       "cargas ilegíveis com carga em ponto: calcula e avisa")
+SEM_LEITURA[0] = False
 
 D = copy.deepcopy(BASE)
 D["radiers"][0].update(ligacao_estacas="rotulada", interface=True)
