@@ -40,7 +40,8 @@ novo nele fecharia o que está aberto. Essa conferência vem da pasta `estaca`; 
 A senha do 3D é pedida a cada rodada, ou lida de `PLAXIS_PASSWORD` ou de `windows\senha_plaxis3d.txt` (fora do Git).
 
 O JSON é o contrato v1 do app de locação, com `radiers`, `estacas` e `solo`
-(`locacao-fundacoes/CONTRATO.md`, no `plaxis3d-automacao`). Há um pronto em `exemplos/`; **o solo dele é fictício**.
+(`locacao-fundacoes/CONTRATO.md`, no `plaxis3d-automacao`). Há dois prontos em `exemplos/`, iguais
+exceto pela seção dos pilares; **o solo deles é fictício**.
 
 ## O que o programa faz
 
@@ -49,6 +50,7 @@ O JSON é o contrato v1 do app de locação, com `radiers`, `estacas` e `solo`
 | Estacas do radier | as que têm o centro dentro do contorno; as de fora não entram no modelo, com aviso |
 | Topo da estaca | levado ao plano da placa, mantendo a ponta, até 1 m de diferença; acima disso o caso é recusado |
 | Carga | só pelo radier (distribuída e pilares); a carga digitada em cada estaca não é usada, com aviso |
+| Seção do pilar | com `a` e `b`, a carga entra distribuída nessa área; sem eles entra em um ponto, com aviso: os picos de momento e cortante crescem com o refino e não servem para dimensionar |
 | Ligação | `ligacao_estacas` do radier: `rigida` (padrão do PLAXIS), `rotulada` ou `livre`; se o PLAXIS recusar a escolhida, para antes de calcular |
 | Fases | Initial (K0) → [Escavação] → Estacas → Radier (peso próprio) → Carga |
 | Fundo do modelo | pelo menos máx(5 m; 0,5·L) abaixo da ponta |
@@ -85,7 +87,9 @@ o exemplo pede o mesmo valor que o PLAXIS já usa ali. Também foram aceitos `Co
 
 1. Refino diferente de 0,5 (campo **Refino**; menos de 0,5 refina mais).
 2. Ligação rotulada ou livre, escavação e interface sob a placa.
-3. Mais de um radier, contorno não retangular e estacas de tipos diferentes.
+3. Pilar com seção: `exemplos/radier_estaqueado_exemplo_pilar_040_plaxis3d.json` (0,40 × 0,40 m, com uma estaca sob cada
+   pilar). A carga total é a mesma, 9.942 kN; confira se α fica perto de 0,68 e se o refino lista também as áreas dos pilares.
+4. Mais de um radier, contorno não retangular e estacas de tipos diferentes.
 
 Falta também comparar, no Output, o recalque do topo da estaca com o da placa no mesmo ponto: devem ser iguais.
 

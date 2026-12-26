@@ -129,7 +129,7 @@ checar(abs(res["resumo"][0]["recalque_max_mm"] - 48) < .01 and (pasta / "radier_
        and res["divisao"][-1]["final"] and len(res["radiers"][0]["estacas"]) == 6, "recalque, momentos, forças e divisão no mesmo resultado")
 checar(not any("não veio" in a or "não consegui" in a for a in res["avisos"]), f"sem aviso de leitura {res['avisos']}")
 faces = info["nomes"]["refino"]["R1"]
-checar(faces and all(f["depois"] == 0.5 for f in faces) and not any("refino" in a for a in res["avisos"]),
+checar(faces and all(f["depois"] == 0.5 for f in faces) and not any("não foi aplicado" in a for a in res["avisos"]),
        f"refino aplicado nas faces do radier e lido de volta {faces}")
 checar(any("SOLO DE EXEMPLO" in a for a in res["avisos"]), "solo de exemplo é avisado no resultado")
 textos = "".join(p.read_text(encoding="utf-8", errors="ignore") for p in pasta.rglob("*") if p.suffix in (".json", ".csv"))
@@ -155,6 +155,20 @@ log4 = json.load(open(p4 / "extracao_log.json", encoding="utf-8"))
 d4 = list(csv.DictReader(open(p4 / "divisao_carga.csv", encoding="utf-8-sig"), delimiter=";"))
 checar(num(d4[-1]["SumMstage"]) < 1 and any("[ignorado] divisão" in x for x in log4), "passo sem resultado é pulado, sem inventar valor")
 NAO_GUARDADOS.clear()
+
+# pilar com seção: a carga entra na área, com a estaca bem embaixo; a divisão tem de fechar com a mesma carga total
+S = json.load(open(AQUI.parent / "exemplos" / "radier_estaqueado_exemplo_pilar_040_plaxis3d.json", encoding="utf-8"))
+sobre = {(p["x"], p["y"]) for p in S["radiers"][0]["pilares"]} & {(e["x"], e["y"]) for e in S["estacas"]}
+cod, p6 = rodar(S)
+i6 = json.load(open(p6 / "modelo_info.json", encoding="utf-8"))
+f6 = list(csv.DictReader(open(p6 / "divisao_carga.csv", encoding="utf-8-sig"), delimiter=";"))[-1]
+cmd = [c[0] for c in F.LOG]
+checar(cod == 0 and sobre and cmd.count("pointload") == 0 and cmd.count("surfload") == 7 and cmd.count("embeddedbeam") == 6,
+       f"pilar com seção: 6 áreas carregadas, nenhuma carga em ponto, {len(sobre)} estaca(s) sob pilar")
+checar(all(f6[k] == fim[k] for k in ("carga_kN", "total_kN", "estacas_kN", "contato_kN", "alfa")), "a divisão da carga é a mesma da carga em ponto")
+checar(len(i6["nomes"]["refino"]["R1"]) == 7 and not any("pilar" in a for a in i6["avisos"]), "refino no radier e nas 6 áreas dos pilares")
+checar(P.main([str(p6 / "caso.json"), "--so-conferir"]) == 0 and '"a": 0.4' in (p6 / "caso.json").read_text(encoding="utf-8"),
+       "a seção do pilar continua no caso.json salvo")
 
 D = copy.deepcopy(BASE)
 D["radiers"][0].update(ligacao_estacas="rotulada", interface=True)

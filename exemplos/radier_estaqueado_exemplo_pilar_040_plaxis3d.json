@@ -1,0 +1,197 @@
+{
+ "formato": "locacao-fundacoes-plaxis3d",
+ "versao": 1,
+ "projeto": {
+  "nome": "Radier estaqueado exemplo pilar 040"
+ },
+ "unidades": {
+  "comprimento": "m",
+  "forca": "kN",
+  "angulo": "graus"
+ },
+ "origem_global": {
+  "x": 0,
+  "y": 0
+ },
+ "sapatas": [],
+ "estacas": [
+  {
+   "nome": "E1",
+   "x": 2,
+   "y": 2,
+   "z_topo": -1,
+   "comprimento": 12,
+   "D": 0.5,
+   "carga_kN": 0,
+   "grupo": ""
+  },
+  {
+   "nome": "E2",
+   "x": 9,
+   "y": 2,
+   "z_topo": -1,
+   "comprimento": 12,
+   "D": 0.5,
+   "carga_kN": 0,
+   "grupo": ""
+  },
+  {
+   "nome": "E3",
+   "x": 16,
+   "y": 2,
+   "z_topo": -1,
+   "comprimento": 12,
+   "D": 0.5,
+   "carga_kN": 0,
+   "grupo": ""
+  },
+  {
+   "nome": "E4",
+   "x": 2,
+   "y": 10,
+   "z_topo": -1,
+   "comprimento": 12,
+   "D": 0.5,
+   "carga_kN": 0,
+   "grupo": ""
+  },
+  {
+   "nome": "E5",
+   "x": 9,
+   "y": 10,
+   "z_topo": -1,
+   "comprimento": 12,
+   "D": 0.5,
+   "carga_kN": 0,
+   "grupo": ""
+  },
+  {
+   "nome": "E6",
+   "x": 16,
+   "y": 10,
+   "z_topo": -1,
+   "comprimento": 12,
+   "D": 0.5,
+   "carga_kN": 0,
+   "grupo": ""
+  }
+ ],
+ "radiers": [
+  {
+   "nome": "R1",
+   "contorno": [
+    [
+     0,
+     0
+    ],
+    [
+     18,
+     0
+    ],
+    [
+     18,
+     12
+    ],
+    [
+     0,
+     12
+    ]
+   ],
+   "z": -1,
+   "d": 0.8,
+   "fck_MPa": 30,
+   "q_kPa": 10,
+   "pilares": [
+    {
+     "nome": "P1",
+     "x": 2,
+     "y": 2,
+     "N_kN": 900,
+     "a": 0.4,
+     "b": 0.4
+    },
+    {
+     "nome": "P2",
+     "x": 9,
+     "y": 2,
+     "N_kN": 1400,
+     "a": 0.4,
+     "b": 0.4
+    },
+    {
+     "nome": "P3",
+     "x": 16,
+     "y": 2,
+     "N_kN": 900,
+     "a": 0.4,
+     "b": 0.4
+    },
+    {
+     "nome": "P4",
+     "x": 2,
+     "y": 10,
+     "N_kN": 900,
+     "a": 0.4,
+     "b": 0.4
+    },
+    {
+     "nome": "P5",
+     "x": 9,
+     "y": 10,
+     "N_kN": 1400,
+     "a": 0.4,
+     "b": 0.4
+    },
+    {
+     "nome": "P6",
+     "x": 16,
+     "y": 10,
+     "N_kN": 900,
+     "a": 0.4,
+     "b": 0.4
+    }
+   ]
+  }
+ ],
+ "solo": {
+  "nivel_agua": -3,
+  "camadas": [
+   {
+    "nome": "Argila arenosa (exemplo)",
+    "modelo": "MC",
+    "drenagem": "D",
+    "espessura": 6,
+    "gamma_unsat": 17,
+    "gamma_sat": 18,
+    "E": 15000,
+    "nu": 0.3,
+    "c": 10,
+    "phi": 25,
+    "psi": 0,
+    "qs": 40,
+    "qb": 0
+   },
+   {
+    "nome": "Areia compacta (exemplo)",
+    "modelo": "MC",
+    "drenagem": "D",
+    "espessura": 24,
+    "gamma_unsat": 18,
+    "gamma_sat": 20,
+    "E": 60000,
+    "nu": 0.3,
+    "c": 1,
+    "phi": 33,
+    "psi": 3,
+    "qs": 90,
+    "qb": 3000
+   }
+  ]
+ },
+ "modelo_radier": {
+  "fator_carga": 1,
+  "passos": 20,
+  "malha": "medium",
+  "refino": 0.5
+ }
+}
