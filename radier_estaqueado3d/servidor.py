@@ -23,11 +23,6 @@ def achar_pagina():
     raise SystemExit("Falta a página do app: locacao-fundacoes/index.html, nesta pasta ou no plaxis3d-automacao ao lado.")
 
 
-def arquivo_senha():
-    p = S.RAIZ / "windows" / "senha_plaxis3d.txt"
-    return (p.read_text(encoding="utf-8").strip() or None) if p.is_file() else None
-
-
 def executar(*a):
     """Mesmos argumentos e resposta de radier3d.servidor.executar, com N, estacas e divisao a mais."""
     ex = []
@@ -47,20 +42,12 @@ def executar(*a):
     return res
 
 
-def criar_handler(trabalho, chave, porta):
-    class H(_handler_radier(trabalho, chave, porta)):
-        def _enviar(self, dados, tipo, codigo=200):
-            if tipo.startswith("text/html"):          # fica depois do script do radier na página, então vale este nome
-                dados = dados.replace(b"<head>", b'<head>\n<script>window.__MODELADOR__ = "radier-estaqueado";</script>', 1)
-            return super()._enviar(dados, tipo, codigo)
-    return H
-
-
 # radier3d.servidor e estaca.plaxis3d.servidor leem estes nomes dos próprios módulos; neste processo passam a ser os daqui.
-_executar_radier, _handler_radier = R.executar, S.criar_handler
-R.APP, R.contas, R.rodar, R.executar = APP, contas, rodar, executar
+_executar_radier = R.executar
+R.APP, R.MODELADOR = APP, "radier-estaqueado"
+R.contas, R.rodar, R.executar = contas, rodar, executar
 S.RAIZ, S.RESULTADOS = RAIZ, RAIZ / "resultados"
-S.PAGINA, S.arquivo_senha, S.criar_handler = achar_pagina(), arquivo_senha, criar_handler
+S.PAGINA = achar_pagina()
 
 
 def servir(porta=PORTA, abrir=True, plaxis_python=None):
