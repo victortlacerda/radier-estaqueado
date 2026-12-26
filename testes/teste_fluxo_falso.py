@@ -58,16 +58,17 @@ def getresults(self, passo, tipo, loc):
     return out.get(campo, [0.0] * len(out["X"]))
 
 
-_init = F.Output.__init__
+_init = plaxis_falso.Saida.__init__
 
 
 def init(self, entrada):
     _init(self, entrada)
     self.Phases = [fase_saida("Initial phase", 1, "InitialPhase"), fase_saida("Estacas", 1, "Phase_1"),
-                   fase_saida("Radier", 3, "Phase_2"), fase_saida("Carga", 20, "Phase_3")]
+                   fase_saida("Radier", 3, "Phase_2"), fase_saida("Carga", 20, "Phase_3"),
+                   fase_saida("Outra", 1, "Phase_4")]     # depois da Carga: quem só pega a última fase lê errado
 
 
-F.Output.__init__, F.Output.getresults = init, getresults
+plaxis_falso.Saida.__init__, F.Output.getresults = init, getresults
 
 BASE = json.load(open(AQUI.parent / "exemplos" / "radier_estaqueado_exemplo_plaxis3d.json", encoding="utf-8"))
 tmp = tempfile.TemporaryDirectory()
@@ -127,6 +128,9 @@ res = json.load(open(pasta / "resultado.json", encoding="utf-8"))
 checar(abs(res["resumo"][0]["recalque_max_mm"] - 48) < .01 and (pasta / "radier_placa.csv").is_file() and len(res["estacas"]) == 6
        and res["divisao"][-1]["final"] and len(res["radiers"][0]["estacas"]) == 6, "recalque, momentos, forças e divisão no mesmo resultado")
 checar(not any("não veio" in a or "não consegui" in a for a in res["avisos"]), f"sem aviso de leitura {res['avisos']}")
+faces = info["nomes"]["refino"]["R1"]
+checar(faces and all(f["depois"] == 0.5 for f in faces) and not any("refino" in a for a in res["avisos"]),
+       f"refino aplicado nas faces do radier e lido de volta {faces}")
 checar(any("SOLO DE EXEMPLO" in a for a in res["avisos"]), "solo de exemplo é avisado no resultado")
 textos = "".join(p.read_text(encoding="utf-8", errors="ignore") for p in pasta.rglob("*") if p.suffix in (".json", ".csv"))
 checar("segredo123" not in textos, "senha não vai para arquivo")

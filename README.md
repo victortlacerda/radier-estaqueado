@@ -4,8 +4,8 @@ Monta, calcula e lê o radier com estacas trabalhando juntos: placa apoiada no s
 quanto da carga vai para as estacas e quanto vai para o solo sob o radier.
 
 > **Rodou uma vez no PLAXIS real** (26/12/2026, PLAXIS 3D 24.02.00.1144): o exemplo, com **solo fictício**, calculou todas as
-> fases até o fim. Faltaram o refino da malha sob o radier e a leitura da divisão de carga. A leitura já foi corrigida, mas
-> **só testada com PLAXIS simulado**; o refino depende do programa `radier`. Falta rodar de novo no real.
+> fases até o fim. Faltaram o comando de refino da malha sob o radier e a leitura da divisão de carga. Os dois já foram
+> corrigidos, mas **só testados com PLAXIS simulado**. Falta rodar de novo no real.
 
 ## Pastas
 
@@ -73,16 +73,17 @@ só o solo. O contato é a diferença entre os dois, não uma leitura direta, e 
 | `Connection` = `Rigid` | aceita |
 | `ResultTypes.EmbeddedBeam` com `X`, `Y`, `Z`, `N` e `Tskin` | lidos; o nó mais alto fica no plano da placa |
 | Nome da fase no Output | vem com o código, "Radier [Phase_2]"; no Input vem só "Radier". Por isso `divisao_carga.csv` não saiu; corrigido |
-| Refino da malha sob o radier | não aplicado: `Polygons` não existe no modo Mesh. O comando vem do programa `radier` |
+| Refino da malha sob o radier | comando recusado: `Polygons` não existe no modo Mesh. Corrigido no programa `radier`, que agora usa `Surfaces` |
 
 Conta feita à parte com as forças lidas: 6.720 kN no topo das estacas ÷ 9.942 kN = α de 0,68. Serve só para conferir o
-programa, porque o solo é fictício e a malha ficou grosseira.
+programa, porque o solo é fictício.
 
 ## O que conferir na próxima rodada real
 
-1. `divisao_carga.csv` aparece, com a fase Radier e a fase Carga. Com a mesma malha, o α final deve dar cerca de 0,68; com a
-   malha refinada, ele muda.
-2. Malha refinada sob o radier, sem o aviso de refino não aplicado.
+1. `divisao_carga.csv` aparece, com a fase Radier e a fase Carga. No exemplo, o α final deve dar cerca de 0,68:
+   o refino pedido nele é 0,5, que segundo o README do `radier` já é o que o PLAXIS usa sozinho sob estruturas.
+2. Em `modelo_info.json`, `nomes.refino` lista as faces do radier com o fator antes e depois, sem aviso de refino não
+   aplicado. Para refinar mais, use um valor menor que 0,5 no campo **Refino**.
 3. Topo da estaca ligado à placa: o recalque do topo e o da placa no mesmo ponto devem ser iguais.
 4. `Connection` com ligação rotulada ou livre, se for usar.
 
