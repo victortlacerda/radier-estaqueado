@@ -36,6 +36,7 @@ def main(argv=None):
     ap.add_argument("--plaxis-python")
     ap.add_argument("--pasta", default=str(AQUI / "resultados"))
     a = ap.parse_args(argv)
+    servidor.saida_utf8()
     try:
         caso, avisos = C.ler(a.caso)
         der = C.derivados(caso)

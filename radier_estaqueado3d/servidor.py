@@ -3,6 +3,9 @@
 Porta própria, para os três apps (estacas, radier e radier estaqueado) poderem ficar abertos ao mesmo tempo."""
 from __future__ import annotations
 
+import sys
+
+from estaca.plaxis3d import api
 from radier3d import servidor as R
 from radier3d.servidor import S, gravar_resultado  # noqa: F401  (usados pelo programa e pelos testes)
 
@@ -48,6 +51,23 @@ R.APP, R.MODELADOR = APP, "radier-estaqueado"
 R.contas, R.rodar, R.executar = contas, rodar, executar
 S.RAIZ, S.RESULTADOS = RAIZ, RAIZ / "resultados"
 S.PAGINA = achar_pagina()
+
+
+def _sem_trava(*a, **k):
+    raise api.ErroPlaxis("a pasta estaca está desatualizada: falta a conferência de que é o PLAXIS 3D que atende na porta. "
+                         "Sem ela, um projeto aberto no PLAXIS 2D poderia ser fechado. Atualize a pasta estaca.")
+
+
+# A conferência fica em estaca.plaxis3d.api.conectar(), por onde passam o app e o programa. Sem ela, não conecta.
+if not hasattr(api, "exigir_plaxis3d"):
+    api.conectar = _sem_trava
+
+
+def saida_utf8():
+    """Com a saída redirecionada, o Windows usa cp1252, que não tem γ nem α."""
+    for saida in (sys.stdout, sys.stderr):
+        if saida is not None and hasattr(saida, "reconfigure") and not saida.isatty():
+            saida.reconfigure(encoding="utf-8")
 
 
 def servir(porta=PORTA, abrir=True, plaxis_python=None):

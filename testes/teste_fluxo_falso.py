@@ -19,8 +19,12 @@ import plxscripting.easy as F  # noqa: E402
 
 import programa_radier_estaqueado as P  # noqa: E402
 from estaca.plaxis3d.entrada import ErroEntrada  # noqa: E402
+from estaca.plaxis3d import api  # noqa: E402
 from radier_estaqueado3d import contas as C  # noqa: E402
 
+P.servidor.saida_utf8()
+IN3, OUT3, IN2 = (f"C:\\Program Files\\Bentley\\{x}.exe" for x in ("Plaxis3DInput", "Plaxis3DOutput", "Plaxis2DXInput"))
+api.donos_da_porta = lambda porta: [IN3 if porta == 10000 else OUT3]
 falhas = []
 
 
@@ -128,6 +132,14 @@ cod, p3 = None, None
 F.LOG.clear()
 F.SAIDA = None
 checar(P.main([str(pasta / "caso.json"), "--so-conferir"]) == 0 and not F.LOG, "caso.json salvo abre de novo; conferir não toca no PLAXIS")
+
+# a porta 10000 também é a do PLAXIS 2D: new() lá fecharia o projeto aberto
+certo = api.donos_da_porta
+for donos, quem in (([IN2], "PLAXIS 2D"), (["?"], "programa desconhecido"), (None, "consulta impossível"), ([], "ninguém")):
+    api.donos_da_porta = lambda porta, d=donos: d
+    cod, pasta2 = rodar(BASE)
+    checar(cod == 3 and pasta2 is None and not {c[0] for c in F.LOG} & {"new_server", "new"}, f"porta com {quem}: não conecta nem chama new()")
+api.donos_da_porta = certo
 
 NAO_GUARDADOS.update({"Carga_20"})
 cod, p4 = rodar(BASE)

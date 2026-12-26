@@ -16,4 +16,5 @@ if __name__ == "__main__":
     ap.add_argument("--sem-navegador", action="store_true")
     ap.add_argument("--plaxis-python")
     a = ap.parse_args()
+    servidor.saida_utf8()
     servidor.servir(a.porta, not a.sem_navegador, a.plaxis_python)
