@@ -336,6 +336,12 @@ F.Obj.__setattr__ = sem_ligacao
 cod, p5 = rodar(D)
 checar(cod == 1 and "calculate" not in [c[0] for c in F.LOG], "ligação recusada pelo PLAXIS: para antes de calcular")
 F.Obj.__setattr__ = _set
+for arq, carga, tipos, n in (("L_escavado", 7580, [], {"R1": 7}), ("dois_radiers_ligacoes", 7680, ["Hinged"] * 4 + ["Free"] * 4, {"R1": 4, "R2": 4})):
+    D = json.load(open(AQUI.parent / "exemplos" / f"radier_estaqueado_exemplo_{arq}_plaxis3d.json", encoding="utf-8"))
+    cod, px = rodar(D)
+    ix = lida(px)
+    checar(cod == 0 and abs(ix["nomes"]["conferencia_cargas"]["ativo_kN"] - carga) < .01 and {r["nome"]: len(r["estacas"]) for r in ix["radiers"]} == n
+           and [c[3] for c in F.LOG if c[0] == "set" and c[2] == "Connection"] == tipos, f"exemplo {arq}: carga, estacas e ligações")
 
 # ---------------------------------------------------------------- entrada
 D = copy.deepcopy(BASE)
