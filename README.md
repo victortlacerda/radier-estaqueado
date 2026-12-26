@@ -17,7 +17,7 @@ C:\Users\User\radier               radier3d: contorno, placa, cargas, fases e ap
 C:\Users\User\radier-estaqueado    este programa
 ```
 
-Pelo GitHub: `estaca` (ramo `feat/plaxis3d`), `radier` (ramo `feat/radier`) e `plaxis3d-automacao` (página), ao lado desta.
+Pelo GitHub, na `main`: `estaca` e `radier`, ao lado desta, mais a página do `plaxis3d-automacao` (abaixo).
 A pasta antiga `estacas` não é mais usada.
 
 ## Como usar
@@ -83,6 +83,9 @@ não para projeto.
 2. **Carga em ponto, corrigido** (2085244, e de novo no 10bedf1, com a conferência da carga): mesmos resultados nas duas vezes.
 3. **Pilar de 0,40 × 0,40 m** (10bedf1, `radier` be73dc0, `estaca` e841c71): o PLAXIS aceitou o topo da estaca dentro da área
    do pilar e a soma das cargas gravada em cada pedaço sobreposto.
+
+4. **Pilar de 0,40 × 0,40 m, refino 0,25 e pilares 0,035, de novo** (198f48f, `radier` 2704999, `estaca` 4b0cd58, já com o aviso de
+   leitura incompleta): terminou sem erro e com a leitura completa, α 0,658 e recalque máximo de 6,55 mm, como antes.
 
 | Fim da fase Carga | Carga em ponto | Pilar 0,40 × 0,40 m |
 |---|---|---|
