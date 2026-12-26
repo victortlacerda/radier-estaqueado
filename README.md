@@ -147,13 +147,20 @@ com a carga conferida e a leitura completa:
 - **Ligação:** a placa e o topo da estaca descem juntos na rígida e na rotulada, e se separam na livre, como deve ser.
 - **Ligação livre:** α sai zero porque é medido no topo. As estacas trabalham assim mesmo: o solo passa carga pelo fuste, e a força
   normal chegou a 320 kN perto de z = −8 m. O app avisa e mostra esse valor.
-- **Contato em aberto:** no R1, a pressão lida na interface soma cerca de 1.570 kN, e a diferença entre carga e estacas dá 1.017 kN. As
-  duas contas não medem o mesmo: a interface também carrega o solo que ficou sobre o radier (17 kPa × 64 m² = 1.088 kN), e parte da carga
-  pode sair pela lateral desse solo. Hipótese não testada; o caso `interface_escavado`, sem solo em cima, serve para conferir.
+- **Pressão na interface: não use como contato total.** Somada na área do radier, ela não dá a carga que falta às estacas. A diferença
+  aparece no cortante da placa na borda, que deveria ser zero numa borda livre (kN):
+
+| Caso | Interface | Borda (Q13, Q23) | Soma | Esperado |
+|---|---|---|---|---|
+| `dois_radiers_ligacoes`, R1 | 1.572 | 614 | 2.186 | 2.104 (contato 1.017 + solo sobre o radier 1.088) |
+| `interface_escavado` (784b398: α 0,763, 4,41 mm) | 724 | 605 | 1.329 | 1.212 (só o contato) |
+
+  Interpretação, ainda não confirmada: a interface termina na borda da placa, onde não há par de nós; ali a força passa direto da placa
+  ao solo. A divisão entre estacas e solo (α) não usa essa pressão.
 
 ## O que ainda não rodou no real
 
-1. `interface_escavado`: a soma da pressão na interface deve dar o contato calculado pela diferença.
+1. Interface prolongada além da borda do radier, para confirmar a interpretação acima.
 2. Outras medidas de estaca, pilar e placa, para saber se o limite de 0,5 m acompanha o diâmetro da estaca ou a espessura da placa.
 3. O uso pela tela do app, do contorno ao resultado.
 
