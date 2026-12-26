@@ -52,7 +52,7 @@ exceto pela seção dos pilares e pelo refino; **o solo deles é fictício**.
 | Topo da estaca | levado ao plano da placa, mantendo a ponta, até 1 m de diferença; acima disso o caso é recusado |
 | Carga | só pelo radier (distribuída e pilares); a carga digitada em cada estaca não é usada, com aviso |
 | Seção do pilar | com `a` e `b`, a carga entra distribuída nessa área; sem eles entra em um ponto, com aviso: os picos de momento e cortante crescem com o refino e não servem para dimensionar |
-| Refino dos pilares | `refino_pilares`, opcional, vale só nas áreas dos pilares com seção. O elemento pedido ali é fator da malha × diagonal do modelo × refino e precisa ficar bem menor que o lado do pilar; se não ficar, o app avisa e sugere um valor |
+| Refino dos pilares | em branco, é automático: elemento de 1/3 do menor lado de cada pilar com seção, com fator mínimo de 0,035 (dá 0,035 nos exemplos). `refino_pilares` no JSON, ou o campo na tela, fixa outro valor. O elemento pedido é fator da malha × diagonal do modelo × refino; se passar da metade do lado do pilar, o app avisa |
 | Conferência da carga | antes de calcular, o programa `radier` relê as cargas ativas na fase Carga e para se a soma não for a do caso ou se não conseguir ler (`nomes.conferencia_cargas` em `modelo_info.json`). Com uma pasta `radier` antiga, sem isso, o programa se recusa a rodar |
 | Ligação | `ligacao_estacas` do radier: `rigida` (padrão do PLAXIS), `rotulada` ou `livre`; se o PLAXIS recusar a escolhida, para antes de calcular |
 | Fases | Initial (K0) → [Escavação] → Estacas → Radier (peso próprio) → Carga |
@@ -98,6 +98,7 @@ bem em cima da estaca, as duas se anulam e o pico não aparece. O app avisa isso
 
 **A partir de que distância os valores servem.** O caso do pilar rodou com quatro malhas: refino 0,5 e 0,25 no radier todo, e 0,25
 com refino próprio dos pilares de 0,05 e 0,035 (5fe41a5). O α ficou entre 0,658 e 0,663, e o recalque máximo, entre 6,50 e 6,55 mm.
+Os dois primeiros têm `refino_pilares` igual ao refino no JSON, para repetir aquelas malhas agora que o branco é automático.
 Valores extremos na placa, por distância ao eixo da estaca mais próxima (momentos em kNm/m, cortante em kN/m):
 
 | Distância | Grandeza | 0,5 | 0,25 | 0,25 + pilares 0,05 | 0,25 + pilares 0,035 |

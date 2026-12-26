@@ -235,6 +235,12 @@ for t, fator in (("0050", 0.05), ("0035", 0.035)):
     r9 = json.load(open(p9 / "resultado.json", encoding="utf-8"))
     checar(cod == 0 and faces == [fator] * 6 + [0.25] and not any("malha sob os pilares" in x for x in r9["avisos"])
            and "nos_secao" in r9["resumo"][0]["pilares"][0], f"refino próprio dos pilares, {fator}: 6 áreas com ele e o resto com 0,25")
+SA = copy.deepcopy(S25)
+del SA["modelo_radier"]["refino_pilares"]
+cod, p9 = rodar(SA)
+checar(cod == 0 and sorted(f["depois"] for f in lida(p9)["nomes"]["refino"]["R1"]) == [0.035] * 6 + [0.25]
+       and not any("malha sob os pilares" in x for x in lida(p9)["avisos"] + C.derivados(C.de_contrato(SA)[0])["avisos"]),
+       "refino dos pilares em branco: automático, 0,035 neste domínio")
 for falha in ("sigz", "some"):
     plaxis_falso.FALHAS.add(falha)
     cod, _ = rodar(S)

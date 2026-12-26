@@ -192,6 +192,7 @@
   "fator_carga": 1,
   "passos": 20,
   "malha": "medium",
-  "refino": 0.25
+  "refino": 0.25,
+  "refino_pilares": 0.25
  }
 }
