@@ -52,7 +52,7 @@ exceto pela seção dos pilares e pelo refino; **o solo deles é fictício**.
 | Topo da estaca | levado ao plano da placa, mantendo a ponta, até 1 m de diferença; acima disso o caso é recusado |
 | Carga | só pelo radier (distribuída e pilares); a carga digitada em cada estaca não é usada, com aviso |
 | Seção do pilar | com `a` e `b`, a carga entra distribuída nessa área; sem eles entra em um ponto, com aviso: os picos de momento e cortante crescem com o refino e não servem para dimensionar |
-| Refino dos pilares | em branco, é automático: elemento de 1/3 do menor lado de cada pilar com seção, com fator mínimo de 0,035 (dá 0,035 nos exemplos). `refino_pilares` no JSON, ou o campo na tela, fixa outro valor. O elemento pedido é fator da malha × diagonal do modelo × refino; se passar da metade do lado do pilar, o app avisa |
+| Refino dos pilares | em branco, é automático: elemento de 1/3 do menor lado de cada pilar com seção, com fator mínimo de 0,035 (dá 0,035 nos exemplos). `refino_pilares` no JSON, ou o campo na tela, fixa outro valor, de 0,03125 (o menor que o PLAXIS aceita) a 1; fora disso o caso é recusado. O elemento pedido é fator da malha × diagonal do modelo × refino; se passar da metade do lado do pilar, o app avisa |
 | Conferência da carga | antes de calcular, o programa `radier` relê as cargas ativas na fase Carga e para se a soma não for a do caso ou se não conseguir ler (`nomes.conferencia_cargas` em `modelo_info.json`). Com uma pasta `radier` antiga, sem isso, o programa se recusa a rodar |
 | Ligação | `ligacao_estacas` do radier: `rigida` (padrão do PLAXIS), `rotulada` ou `livre`; se o PLAXIS recusar a escolhida, para antes de calcular |
 | Fases | Initial (K0) → [Escavação] → Estacas → Radier (peso próprio) → Carga |
