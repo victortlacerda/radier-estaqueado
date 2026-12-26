@@ -3,9 +3,8 @@
 Monta, calcula e lê o radier com estacas trabalhando juntos: placa apoiada no solo mais estacas *embedded beam*. Mostra
 quanto da carga vai para as estacas e quanto vai para o solo sob o radier.
 
-> **Rodou uma vez no PLAXIS real** (26/12/2026, PLAXIS 3D 24.02.00.1144): o exemplo, com **solo fictício**, calculou todas as
-> fases até o fim. Faltaram o comando de refino da malha sob o radier e a leitura da divisão de carga. Os dois já foram
-> corrigidos, mas **só testados com PLAXIS simulado**. Falta rodar de novo no real.
+> **Rodou no PLAXIS real** (26/12/2026, PLAXIS 3D 24.02.00.1144): o exemplo, com **solo fictício**, foi montado, calculado e
+> lido até o fim, com a divisão da carga. Só esse caso rodou no real; o que falta está em "O que ainda não rodou no real".
 
 ## Pastas
 
@@ -65,27 +64,30 @@ O JSON é o contrato v1 do app de locação, com `radiers`, `estacas` e `solo`
 α = soma das forças no topo das estacas ÷ (carga aplicada + peso aplicado do radier). α = 1: só as estacas carregam; α = 0:
 só o solo. O contato é a diferença entre os dois, não uma leitura direta, e inclui a subpressão, se houver.
 
-## O que a primeira rodada real mostrou
+## Rodadas no PLAXIS real
 
-| Item | PLAXIS 3D 24.02.00.1144 |
-|---|---|
-| Placa, 6 *embedded beams*, cargas e fases | todos os comandos aceitos; ΣMstage = 1 na fase Carga |
-| `Connection` = `Rigid` | aceita |
-| `ResultTypes.EmbeddedBeam` com `X`, `Y`, `Z`, `N` e `Tskin` | lidos; o nó mais alto fica no plano da placa |
-| Nome da fase no Output | vem com o código, "Radier [Phase_2]"; no Input vem só "Radier". Por isso `divisao_carga.csv` não saiu; corrigido |
-| Refino da malha sob o radier | comando recusado: `Polygons` não existe no modo Mesh. Corrigido no programa `radier`, que agora usa `Surfaces` |
+As duas em 26/12/2026, no PLAXIS 3D 24.02.00.1144, com `exemplos/radier_estaqueado_exemplo_plaxis3d.json` (solo fictício).
 
-Conta feita à parte com as forças lidas: 6.720 kN no topo das estacas ÷ 9.942 kN = α de 0,68. Serve só para conferir o
-programa, porque o solo é fictício.
+1. **Primeira:** calculou todas as fases, mas `divisao_carga.csv` não saiu e o comando de refino foi recusado. No Output, o
+   nome da fase vem com o código ("Radier [Phase_2]"), e no modo Mesh a coleção é `Surfaces`, não `Polygons`.
+2. **Segunda**, com as correções (`radier-estaqueado` 2085244, `radier` 5e545c7, `estaca` e841c71): nenhum comando recusado.
 
-## O que conferir na próxima rodada real
+| Fim da fase | Carga + peso (kN) | Estacas (kN) | Contato (kN) | α |
+|---|---|---|---|---|
+| Radier | 1.382,4 | 911,7 | 470,7 | 0,659 |
+| Carga | 9.942,4 | 6.719,5 | 3.222,9 | 0,676 |
 
-1. `divisao_carga.csv` aparece, com a fase Radier e a fase Carga. No exemplo, o α final deve dar cerca de 0,68:
-   o refino pedido nele é 0,5, que segundo o README do `radier` já é o que o PLAXIS usa sozinho sob estruturas.
-2. Em `modelo_info.json`, `nomes.refino` lista as faces do radier com o fator antes e depois, sem aviso de refino não
-   aplicado. Para refinar mais, use um valor menor que 0,5 no campo **Refino**.
-3. Topo da estaca ligado à placa: o recalque do topo e o da placa no mesmo ponto devem ser iguais.
-4. `Connection` com ligação rotulada ou livre, se for usar.
+Durante a fase Carga, α ficou entre 0,67 e 0,68. O fator de refino da face do radier era 0,5 antes e depois do comando:
+o exemplo pede o mesmo valor que o PLAXIS já usa ali. Também foram aceitos `Connection` = `Rigid` e a leitura de `X`, `Y`,
+`Z`, `N` e `Tskin` em `ResultTypes.EmbeddedBeam`. Os números servem para conferir o programa, não para projeto.
+
+## O que ainda não rodou no real
+
+1. Refino diferente de 0,5 (campo **Refino**; menos de 0,5 refina mais).
+2. Ligação rotulada ou livre, escavação e interface sob a placa.
+3. Mais de um radier, contorno não retangular e estacas de tipos diferentes.
+
+Falta também comparar, no Output, o recalque do topo da estaca com o da placa no mesmo ponto: devem ser iguais.
 
 ## Limites
 

@@ -4,7 +4,7 @@
   - curva carga × recalque, mapas da placa e pressão na interface: leitura de radier3d.extrair;
   - força normal ao longo de cada estaca no fim da fase Carga;
   - divisão da carga entre estacas e contato, no fim da fase Radier (só peso próprio) e ao longo da fase Carga.
-A força normal foi lida no PLAXIS real (24.02.00.1144); a divisão da carga ainda não. Compressão positiva.
+Força normal e divisão da carga já lidas no PLAXIS real (24.02.00.1144). Compressão positiva.
 """
 from __future__ import annotations
 
