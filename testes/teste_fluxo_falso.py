@@ -347,6 +347,8 @@ for arq, carga, tipos, n in (("L_escavado", 7580, [], {"R1": 7}), ("dois_radiers
     livre = [x.split(":")[0] for x in A if "ligação livre" in x]
     checar(livre == (["radier R2"] * 2 if arq.startswith("dois") else []) and any("maior força normal lida no fuste" in x for x in A) == bool(livre),
            f"exemplo {arq}: aviso de ligação livre só onde há")
+    em_branco = [r["estaca"] for r in csv.DictReader(open(px / "estacas_resumo.csv", encoding="utf-8-sig"), delimiter=";") if not r["mobilizado_pct"]]
+    checar(em_branco == (["E5", "E6", "E7", "E8"] if livre else []), f"exemplo {arq}: mobilizado em branco só na ligação livre")
 
 # ---------------------------------------------------------------- entrada
 D = copy.deepcopy(BASE)

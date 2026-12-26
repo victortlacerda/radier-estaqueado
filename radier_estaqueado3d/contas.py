@@ -156,7 +156,7 @@ def derivados(caso):
             av.append(f"radier {r['nome']}: sem estacas embaixo.")
         elif r["ligacao_estacas"] == "livre":       # no real: N no topo zero, e até 320 kN no meio do fuste
             av.append(f"radier {r['nome']}: com ligação livre, o topo das estacas não recebe carga do radier. A parcela das estacas (medida "
-                      "no topo) e o mobilizado saem zero por definição; isso não quer dizer que elas não trabalham. O solo passa carga a "
+                      "no topo) sai zero por definição, e o atrito e o mobilizado, que partem dela, ficam em branco; isso não quer dizer que elas não trabalham. O solo passa carga a "
                       "elas pelo fuste: veja a força normal ao longo da estaca em estacas_N.csv.")
         else:                       # visto no real com pilar de seção sobre a estaca; com carga em ponto ali, ela esconde o pico
             av.append(f"radier {r['nome']}: momentos e cortantes da placa junto ao topo das estacas não servem para dimensionar. A "
