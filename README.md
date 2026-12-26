@@ -3,8 +3,8 @@
 Monta, calcula e lê o radier com estacas trabalhando juntos: placa apoiada no solo mais estacas *embedded beam*. Mostra
 quanto da carga vai para as estacas e quanto vai para o solo sob o radier.
 
-> **Rodou no PLAXIS real** (26/12/2026, PLAXIS 3D 24.02.00.1144): os exemplos com carga em ponto e com pilar de 0,40 × 0,40 m,
-> todos com **solo fictício**, foram montados, calculados e lidos até o fim, com a divisão da carga. **Momentos e cortantes
+> **Rodou no PLAXIS real** (26/12/2026, PLAXIS 3D 24.02.00.1144): carga em ponto, pilar com seção, contorno em L com escavação e as
+> três ligações, sempre com **solo fictício**. Os casos foram montados, calculados e lidos até o fim, com a divisão da carga. **Momentos e cortantes
 > junto ao topo das estacas não servem para dimensionar.** O que falta está em "O que ainda não rodou no real".
 
 ## Pastas
@@ -41,9 +41,10 @@ novo nele fecharia o que está aberto. Essa conferência vem da pasta `estaca`; 
 A senha do 3D é pedida a cada rodada, ou lida de `PLAXIS_PASSWORD` ou de `windows\senha_plaxis3d.txt` (fora do Git).
 
 O JSON é o contrato v1 do app de locação, com `radiers`, `estacas` e `solo`
-(`locacao-fundacoes/CONTRATO.md`, no `plaxis3d-automacao`). Há sete prontos em `exemplos/`, **todos com
+(`locacao-fundacoes/CONTRATO.md`, no `plaxis3d-automacao`). Há oito prontos em `exemplos/`, **todos com
 solo fictício**: cinco iguais, exceto pela seção dos pilares e pelo refino; `L_escavado` (contorno em L, escavação, dois tipos de
-estaca, estacas fora do eixo dos pilares) e `dois_radiers_ligacoes` (um com ligação rotulada e interface, outro com ligação livre).
+estaca, estacas fora do eixo dos pilares) e `dois_radiers_ligacoes` (um com ligação rotulada e interface, outro com ligação livre); e
+`interface_escavado` (interface e escavação).
 
 ## O que o programa faz
 
@@ -132,13 +133,29 @@ Esse limite de 0,5 m vale para o exemplo: estaca de 0,50 m bem no centro de um p
 outras medidas nem com estaca fora do pilar. Valor estável com a malha também não substitui a verificação de punção e de flexão
 nas seções da norma.
 
+**Contorno em L com escavação, e ligações** (fbdf0af, 26/12/2026; `L_escavado` e `dois_radiers_ligacoes`). Os dois terminaram sem erro,
+com a carga conferida e a leitura completa:
+
+| Fim da fase Carga | L escavado, 7 estacas, rígida | R1: rotulada, com interface | R2: livre |
+|---|---|---|---|
+| Carga + peso (kN) | 11.740,0 | 4.249,6 | 4.249,6 |
+| Estacas, no topo (kN) | 7.141,6 | 3.233,1 | −0,2 |
+| α | 0,608 | 0,761 | 0,000 |
+| Recalque máximo (mm) | 7,81 | 4,47 | 10,71 |
+| Placa menos topo da estaca, no mesmo ponto (mm) | 0,0000 | 0,0000 | 7,9 a 8,1 |
+
+- **Ligação:** a placa e o topo da estaca descem juntos na rígida e na rotulada, e se separam na livre, como deve ser.
+- **Ligação livre:** α sai zero porque é medido no topo. As estacas trabalham assim mesmo: o solo passa carga pelo fuste, e a força
+  normal chegou a 320 kN perto de z = −8 m. O app avisa e mostra esse valor.
+- **Contato em aberto:** no R1, a pressão lida na interface soma cerca de 1.570 kN, e a diferença entre carga e estacas dá 1.017 kN. As
+  duas contas não medem o mesmo: a interface também carrega o solo que ficou sobre o radier (17 kPa × 64 m² = 1.088 kN), e parte da carga
+  pode sair pela lateral desse solo. Hipótese não testada; o caso `interface_escavado`, sem solo em cima, serve para conferir.
+
 ## O que ainda não rodou no real
 
-1. Outras medidas de estaca, pilar e placa, para saber se o limite de 0,5 m acompanha o diâmetro da estaca ou a espessura da placa.
-2. Ligação rotulada ou livre, escavação e interface sob a placa.
-3. Mais de um radier, contorno não retangular, estacas de tipos diferentes e estacas fora do eixo dos pilares.
-
-Falta também comparar, no Output, o recalque do topo da estaca com o da placa no mesmo ponto: devem ser iguais.
+1. `interface_escavado`: a soma da pressão na interface deve dar o contato calculado pela diferença.
+2. Outras medidas de estaca, pilar e placa, para saber se o limite de 0,5 m acompanha o diâmetro da estaca ou a espessura da placa.
+3. O uso pela tela do app, do contorno ao resultado.
 
 ## Limites
 

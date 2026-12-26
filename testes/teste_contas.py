@@ -45,5 +45,7 @@ checar(d["alfa"] == 0.7 and d["contato_kN"] == 3000 and not R.conferir_divisao(d
 d = R.divisao(8560.0, 1382.4, {"E1": 1045.1, "E2": 1295.1, "E3": 1033.8, "E4": 1013.6, "E5": 1278.7, "E6": 1053.2})
 checar(round(d["estacas_kN"]) == 6720 and round(d["alfa"], 2) == .68 and not R.conferir_divisao(d), "forças lidas no PLAXIS real: alfa 0,68")
 checar(R.conferir_divisao(R.divisao(100.0, 0.0, {"E1": 150.0})) and R.divisao(0, 0, {})["alfa"] is None, "divisão que não fecha é avisada")
+checar(not R.conferir_divisao(R.divisao(3840.0, 409.6, {"E5": -0.1, "E8": -0.1})) and R.conferir_divisao(R.divisao(3840.0, 409.6, {"E5": -100.0})),
+       "ligação livre no PLAXIS real: -0,2 kN no topo é ruído; tração de verdade é avisada")
 print(f"\n{len(falhas)} falha(s)")
 sys.exit(1 if falhas else 0)
