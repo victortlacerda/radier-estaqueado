@@ -4,12 +4,13 @@
   - curva carga × recalque, mapas da placa e pressão na interface: leitura de radier3d.extrair;
   - força normal ao longo de cada estaca no fim da fase Carga;
   - divisão da carga entre estacas e contato, no fim da fase Radier (só peso próprio) e ao longo da fase Carga.
-A leitura da força normal é [não testado] no PLAXIS real. Compressão positiva.
+A força normal foi lida no PLAXIS real (24.02.00.1144); a divisão da carga ainda não. Compressão positiva.
 """
 from __future__ import annotations
 
 import json
 import os
+import re
 
 from estaca.plaxis3d.api import ErroPlaxis, opcional, tentar, valor
 from estaca.plaxis3d.extrair import _n, _vals, mstage, resumo_estacas
@@ -20,6 +21,11 @@ from .contas import conferir_divisao, divisao
 PASSOS_DIVISAO = 8
 
 
+def nome_da_fase(fase):
+    """No Output a Identification vem com o código da fase ("Radier [Phase_2]"); no Input, só o nome [visto na 24.02]."""
+    return re.sub(r"\s*\[[^\[\]]*\]\s*$", "", str(valor(fase.Identification))).strip()
+
+
 class ExtratorRadierEstaqueado(ExtratorRadier):
     def __init__(self, *a, **k):
         super().__init__(*a, **k)
@@ -27,9 +33,10 @@ class ExtratorRadierEstaqueado(ExtratorRadier):
 
     def _fase(self, nome):
         for f in self.g_o.Phases:
-            if str(valor(f.Identification)) == nome:
+            if nome_da_fase(f) == nome:
                 return f
-        raise ErroPlaxis(f"fase {nome} não encontrada no Output")
+        lidas = ", ".join(str(valor(f.Identification)) for f in self.g_o.Phases)
+        raise ErroPlaxis(f"fase {nome} não encontrada no Output (fases lidas: {lidas})")
 
     def _no_passo(self, tipo, passo):
         """Só no passo pedido: sem cair no resultado da fase inteira, que daria o valor final num passo intermediário."""

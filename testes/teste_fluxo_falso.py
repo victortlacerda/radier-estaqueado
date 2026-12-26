@@ -21,6 +21,7 @@ import programa_radier_estaqueado as P  # noqa: E402
 from estaca.plaxis3d.entrada import ErroEntrada  # noqa: E402
 from estaca.plaxis3d import api  # noqa: E402
 from radier_estaqueado3d import contas as C  # noqa: E402
+from radier_estaqueado3d.extrair import nome_da_fase  # noqa: E402
 
 P.servidor.saida_utf8()
 IN3, OUT3, IN2 = (f"C:\\Program Files\\Bentley\\{x}.exe" for x in ("Plaxis3DInput", "Plaxis3DOutput", "Plaxis2DXInput"))
@@ -35,8 +36,8 @@ def checar(cond, msg):
 
 
 # ---------------------------------------------------------------- Output: N no topo = 100 kN na fase Radier e 100 + 900·ΣMstage na Carga
-def fase_saida(nome, n):
-    f = F.Phase(nome)
+def fase_saida(nome, n, codigo):
+    f = F.Phase(f"{nome} [{codigo}]")                     # como no Output real (24.02.00.1144); no Input vem só o nome
     f._p["Steps"] = F.Valor([F.Obj(f"{nome}_{i}", Reached=F.Obj("Reached", SumMstage=F.Valor(i / n))) for i in range(1, n + 1)])
     return f
 
@@ -62,7 +63,8 @@ _init = F.Output.__init__
 
 def init(self, entrada):
     _init(self, entrada)
-    self.Phases = [fase_saida("InitialPhase", 1), fase_saida("Estacas", 1), fase_saida("Radier", 3), fase_saida("Carga", 20)]
+    self.Phases = [fase_saida("Initial phase", 1, "InitialPhase"), fase_saida("Estacas", 1, "Phase_1"),
+                   fase_saida("Radier", 3, "Phase_2"), fase_saida("Carga", 20, "Phase_3")]
 
 
 F.Output.__init__, F.Output.getresults = init, getresults
@@ -114,6 +116,8 @@ checar(ini["fase"] == "Radier" and num(ini["estacas_kN"]) == 600 and num(ini["ca
 checar(num(fim["SumMstage"]) == 1 and num(fim["estacas_kN"]) == 6000
        and abs(num(fim["total_kN"]) - r["carga_kN"] - r["peso_aplicado_kN"]) < .1
        and abs(num(fim["alfa"]) - 6000 / (r["carga_kN"] + r["peso_aplicado_kN"])) < 1e-3, "divisão final fecha com o equilíbrio")
+checar([nome_da_fase(F.Phase(n)) for n in ("Radier [Phase_2]", "Radier", "Fase [A] [Phase_4]")] == ["Radier", "Radier", "Fase [A]"],
+       "nome da fase com e sem o código que o Output acrescenta")
 meio = [x for x in div if x["fase"] == "Carga"]
 checar(len(meio) == 8 and all(abs(num(x["estacas_kN"]) - 6 * (100 + 900 * num(x["SumMstage"]))) < .2 for x in meio),
        "cada passo usa a força daquele passo")

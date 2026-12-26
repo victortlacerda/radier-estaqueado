@@ -3,7 +3,9 @@
 Monta, calcula e lê o radier com estacas trabalhando juntos: placa apoiada no solo mais estacas *embedded beam*. Mostra
 quanto da carga vai para as estacas e quanto vai para o solo sob o radier.
 
-> **Só testado com PLAXIS simulado.** Ainda não rodou no PLAXIS real.
+> **Rodou uma vez no PLAXIS real** (26/12/2026, PLAXIS 3D 24.02.00.1144): o exemplo, com **solo fictício**, calculou todas as
+> fases até o fim. Faltaram o refino da malha sob o radier e a leitura da divisão de carga. A leitura já foi corrigida, mas
+> **só testada com PLAXIS simulado**; o refino depende do programa `radier`. Falta rodar de novo no real.
 
 ## Pastas
 
@@ -63,11 +65,26 @@ O JSON é o contrato v1 do app de locação, com `radiers`, `estacas` e `solo`
 α = soma das forças no topo das estacas ÷ (carga aplicada + peso aplicado do radier). α = 1: só as estacas carregam; α = 0:
 só o solo. O contato é a diferença entre os dois, não uma leitura direta, e inclui a subpressão, se houver.
 
-## O que conferir na primeira rodada real
+## O que a primeira rodada real mostrou
 
-1. Força normal e coordenadas em `ResultTypes.EmbeddedBeam` (nomes em `extracao_log.json`).
-2. Topo da estaca ligado à placa: o recalque do topo e o da placa no mesmo ponto devem ser iguais.
-3. Propriedade `Connection`, se usar ligação rotulada ou livre.
+| Item | PLAXIS 3D 24.02.00.1144 |
+|---|---|
+| Placa, 6 *embedded beams*, cargas e fases | todos os comandos aceitos; ΣMstage = 1 na fase Carga |
+| `Connection` = `Rigid` | aceita |
+| `ResultTypes.EmbeddedBeam` com `X`, `Y`, `Z`, `N` e `Tskin` | lidos; o nó mais alto fica no plano da placa |
+| Nome da fase no Output | vem com o código, "Radier [Phase_2]"; no Input vem só "Radier". Por isso `divisao_carga.csv` não saiu; corrigido |
+| Refino da malha sob o radier | não aplicado: `Polygons` não existe no modo Mesh. O comando vem do programa `radier` |
+
+Conta feita à parte com as forças lidas: 6.720 kN no topo das estacas ÷ 9.942 kN = α de 0,68. Serve só para conferir o
+programa, porque o solo é fictício e a malha ficou grosseira.
+
+## O que conferir na próxima rodada real
+
+1. `divisao_carga.csv` aparece, com a fase Radier e a fase Carga. Com a mesma malha, o α final deve dar cerca de 0,68; com a
+   malha refinada, ele muda.
+2. Malha refinada sob o radier, sem o aviso de refino não aplicado.
+3. Topo da estaca ligado à placa: o recalque do topo e o da placa no mesmo ponto devem ser iguais.
+4. `Connection` com ligação rotulada ou livre, se for usar.
 
 ## Limites
 
