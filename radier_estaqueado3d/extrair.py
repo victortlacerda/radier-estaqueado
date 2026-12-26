@@ -95,12 +95,18 @@ class ExtratorRadierEstaqueado(ExtratorRadier):
         div = self._ler_etapa("a divisão da carga", lambda: opcional(self.log, "divisão da carga", self.divisoes)) or []
         self.faltas += _faltas(self.info, por, div)
         self.avisos += _fuste_ligacao_livre(self.info, por)
-        self.dados.update(N=por, estacas=resumo_estacas(self.info, por) if any(por.values()) else [], divisao=div)
+        self.dados.update(N=por, estacas=_resumo(self.info, por) if any(por.values()) else [], divisao=div)
         arqs.update(_gravar(pasta, self.dados))
         with open(os.path.join(pasta, "extracao_log.json"), "w", encoding="utf-8") as fh:
             json.dump(self.log, fh, ensure_ascii=False, indent=1)
         self.terminou = True
         return arqs
+
+
+def _resumo(info, por):
+    """resumo_estacas sem o que parte da força no topo, nas estacas de ligação livre: ali daria 0 % mobilizado."""
+    livres = {e for r in info["radiers"] if r["ligacao_estacas"] == "livre" for e in r["estacas"]}
+    return [dict(x, atrito_kN=None, ponta_pct=None, mobilizado_pct=None) if x["estaca"] in livres else x for x in resumo_estacas(info, por)]
 
 
 def _fuste_ligacao_livre(info, por):
