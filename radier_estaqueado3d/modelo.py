@@ -2,7 +2,7 @@
 """Monta e calcula o radier estaqueado no PLAXIS 3D: a classe do radier (radier3d.modelo) mais as estacas.
 
 Fases: Initial (K0) -> [Escavação] -> Estacas -> Radier -> Carga.
-Origem dos comandos: os da estaca são os do Tutorial 1, Caso C, da Bentley (radier estaqueado), como em estacas3d; a troca
+Origem dos comandos: os da estaca são os do Tutorial 1, Caso C, da Bentley (radier estaqueado), como em estaca.plaxis3d; a troca
 do tipo de ligação no topo é [não testado]. A ligação rígida é o padrão do PLAXIS com a placa ativa (ver contas.py).
 """
 from __future__ import annotations
@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import os
 
-from estacas3d.api import achar, definir, nome_de, opcional, tentar, valor
+from estaca.plaxis3d.api import achar, definir, nome_de, opcional, tentar, valor
 from radier3d import modelo as RM
 
 from .contas import LIGACOES

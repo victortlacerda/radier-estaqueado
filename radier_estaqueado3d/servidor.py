@@ -14,11 +14,18 @@ PORTA = 8791
 APP = "radier-estaqueado-plaxis3d"
 
 
-def achar_paginas():
-    """index.html da locação: primeiro o que mostra a divisão da carga; depois o que o app do radier usaria."""
-    lugares = (RAIZ, RAIZ.parent, RAIZ.parent / "plaxis3d-automacao", RAIZ.parent / "radier")
-    paginas = [p / "locacao-fundacoes" / "index.html" for p in lugares]
-    return tuple(p for p in paginas if p.is_file() and 'id="gDiv"' in p.read_text(encoding="utf-8")) + tuple(S.PAGINAS)
+def achar_pagina():
+    """A página da locação que mostra só radier e estacas: a cópia desta pasta ou a do plaxis3d-automacao ao lado."""
+    for p in (RAIZ, RAIZ.parent / "plaxis3d-automacao"):
+        p = p / "locacao-fundacoes" / "index.html"
+        if p.is_file() and '"radier-estaqueado": [' in p.read_text(encoding="utf-8"):
+            return p
+    raise SystemExit("Falta a página do app: locacao-fundacoes/index.html, nesta pasta ou no plaxis3d-automacao ao lado.")
+
+
+def arquivo_senha():
+    p = S.RAIZ / "windows" / "senha_plaxis3d.txt"
+    return (p.read_text(encoding="utf-8").strip() or None) if p.is_file() else None
 
 
 def executar(*a):
@@ -49,15 +56,12 @@ def criar_handler(trabalho, chave, porta):
     return H
 
 
-# radier3d.servidor e estacas3d.servidor leem estes nomes dos próprios módulos; neste processo passam a ser os daqui.
+# radier3d.servidor e estaca.plaxis3d.servidor leem estes nomes dos próprios módulos; neste processo passam a ser os daqui.
 _executar_radier, _handler_radier = R.executar, S.criar_handler
 R.APP, R.contas, R.rodar, R.executar = APP, contas, rodar, executar
 S.RAIZ, S.RESULTADOS = RAIZ, RAIZ / "resultados"
-S.PAGINAS = achar_paginas()
-S.criar_handler = criar_handler
+S.PAGINA, S.arquivo_senha, S.criar_handler = achar_pagina(), arquivo_senha, criar_handler
 
 
 def servir(porta=PORTA, abrir=True, plaxis_python=None):
-    if not S.PAGINAS:
-        raise SystemExit("Falta a página do app: locacao-fundacoes\\index.html com a aba Radier, ao lado desta pasta.")
     R.servir(porta, abrir, plaxis_python)

@@ -2,7 +2,7 @@
 """Radier estaqueado: quais estacas ficam sob cada radier, conferências e divisão da carga entre estacas e solo.
 
 Só contas; não fala com o PLAXIS. O radier é definido em radier3d.contas (campos em locacao-fundacoes/CONTRATO.md) e a
-resistência das estacas em estacas3d.entrada; aqui só entra o que é da combinação dos dois.
+resistência das estacas em estaca.plaxis3d.entrada; aqui só entra o que é da combinação dos dois.
 
 Ligação estaca-radier (PLAXIS 3D 2025.1, Reference Manual, "Embedded beams"): se a estaca e a estrutura estão ativas e
 têm o mesmo ponto, o nó do topo fica ligado de forma rígida à estrutura; com a estrutura inativa, fica ligado
@@ -19,9 +19,9 @@ import copy
 import json
 import math
 
-from estacas3d import contrato_locacao as CL
-from estacas3d import entrada as E
-from estacas3d.entrada import ErroEntrada, br
+from estaca.plaxis3d import contrato_locacao as CL
+from estaca.plaxis3d import entrada as E
+from estaca.plaxis3d.entrada import ErroEntrada, br
 from radier3d import contas as RC
 from radier3d.contas import distancia_borda
 

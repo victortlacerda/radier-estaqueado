@@ -12,13 +12,13 @@ AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI.parent))
 import radier_estaqueado3d as pacote  # noqa: E402
 
-sys.path.insert(0, str(Path(pacote._achar("estacas", "estacas3d")) / "testes" / "fakes"))
-sys.path.insert(0, str(Path(pacote._achar("radier", "radier3d")) / "testes"))
+sys.path.insert(0, str(pacote.achar("estaca", "estaca/plaxis3d") / "testes_plaxis3d" / "fakes"))
+sys.path.insert(0, str(pacote.achar("radier", "radier3d") / "testes"))
 import plaxis_falso  # noqa: E402  (o falso das estacas mais a placa, do repositório radier)
 import plxscripting.easy as F  # noqa: E402
 
 import programa_radier_estaqueado as P  # noqa: E402
-from estacas3d.entrada import ErroEntrada  # noqa: E402
+from estaca.plaxis3d.entrada import ErroEntrada  # noqa: E402
 from radier_estaqueado3d import contas as C  # noqa: E402
 
 falhas = []

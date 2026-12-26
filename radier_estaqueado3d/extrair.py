@@ -11,8 +11,8 @@ from __future__ import annotations
 import json
 import os
 
-from estacas3d.api import ErroPlaxis, opcional, tentar, valor
-from estacas3d.extrair import _n, _vals, mstage, resumo_estacas
+from estaca.plaxis3d.api import ErroPlaxis, opcional, tentar, valor
+from estaca.plaxis3d.extrair import _n, _vals, mstage, resumo_estacas
 from radier3d.extrair import ExtratorRadier, _csv
 
 from .contas import conferir_divisao, divisao

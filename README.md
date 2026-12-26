@@ -10,12 +10,13 @@ quanto da carga vai para as estacas e quanto vai para o solo sob o radier.
 Deixe as três lado a lado. Este programa usa o código das outras duas, sem copiar:
 
 ```
-C:\Users\User\estacas              estacas3d: solo, material e resistência das estacas
+C:\Users\User\estaca               estaca.plaxis3d: solo, material e resistência das estacas
 C:\Users\User\radier               radier3d: contorno, placa, cargas, fases e app  
 C:\Users\User\radier-estaqueado    este programa
 ```
 
-Pelo GitHub: `radier` (ramo `feat/radier`) e `plaxis3d-automacao`, que ainda guarda a pasta `estacas`, ao lado desta.
+Pelo GitHub: `estaca` (ramo `feat/plaxis3d`), `radier` (ramo `feat/radier`) e `plaxis3d-automacao` (página), ao lado desta.
+A pasta antiga `estacas` não é mais usada.
 
 ## Como usar
 

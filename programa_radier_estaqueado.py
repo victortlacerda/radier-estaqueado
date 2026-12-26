@@ -15,11 +15,11 @@ AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 
 from radier_estaqueado3d import contas as C, servidor  # noqa: E402  (acha as pastas vizinhas)
-from estacas3d import api, entrada as E  # noqa: E402
+from estaca.plaxis3d import api, entrada as E  # noqa: E402
 
 
 def senha_plaxis(arg):
-    """Como em estacas3d.api.ler_senha, mas procurando antes o arquivo na pasta windows/ deste programa."""
+    """Como em estaca.plaxis3d.api.ler_senha, mas procurando antes o arquivo na pasta windows/ deste programa."""
     arq = AQUI / "windows" / "senha_plaxis3d.txt"
     if not arg and not os.environ.get("PLAXIS_PASSWORD") and arq.is_file():
         arg = str(arq)
