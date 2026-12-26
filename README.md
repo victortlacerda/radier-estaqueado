@@ -32,7 +32,7 @@ A pasta antiga `estacas` não é mais usada.
 Sem o app: arraste o JSON sobre `windows\CONFERIR_CASO_JSON.bat` (só o resumo) ou `windows\RODAR_CASO_JSON.bat`.
 `windows\TESTES_SEM_PLAXIS.bat` confere se tudo roda no computador, com um PLAXIS simulado.
 
-A página é a `locacao-fundacoes/index.html` do `plaxis3d-automacao` (por enquanto, no ramo `feat/radier-estaqueado`),
+A página é a `locacao-fundacoes/index.html` do `plaxis3d-automacao` (na `main`),
 procurada nesta pasta, ao lado dela ou no clone vizinho. No computador vai uma cópia dentro desta pasta.
 
 O programa só se conecta se quem atende na porta for o PLAXIS 3D. O 2D usa a mesma porta padrão (10000), e criar o projeto
