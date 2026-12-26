@@ -302,10 +302,14 @@ for n, onde in ((2, "na força normal"), (9, "na divisão da carga")):
 
 
 def curva_cai(self, *a):
+    if QUEDA["volta"] and QUEDA["aberturas"] > 1:
+        return _curva(self, *a)
     raise RedeCaiu("Max retries exceeded: WinError 10061")
 
 
 F.Output.getcurveresults = curva_cai
+cod, rq, txt = com_queda(None, True)
+checar(cod == 0 and rq["ok"] and rq["curva"] == res["curva"] and rq["divisao"] == res["divisao"], "Output cai uma vez na curva do radier: abre de novo e lê tudo")
 cod, rq, txt = com_queda(None, False)
 checar(cod == 1 and rq["incompleto"] and "\nOK" not in txt, "Output cai de vez na curva do radier: INCOMPLETO")
 F.Output.getcurveresults = _curva
