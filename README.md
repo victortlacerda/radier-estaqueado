@@ -41,10 +41,10 @@ novo nele fecharia o que está aberto. Essa conferência vem da pasta `estaca`; 
 A senha do 3D é pedida a cada rodada, ou lida de `PLAXIS_PASSWORD` ou de `windows\senha_plaxis3d.txt` (fora do Git).
 
 O JSON é o contrato v1 do app de locação, com `radiers`, `estacas` e `solo`
-(`locacao-fundacoes/CONTRATO.md`, no `plaxis3d-automacao`). Há nove prontos em `exemplos/`, **todos com
+(`locacao-fundacoes/CONTRATO.md`, no `plaxis3d-automacao`). Há oito prontos em `exemplos/`, **todos com
 solo fictício**: cinco iguais, exceto pela seção dos pilares e pelo refino; `L_escavado` (contorno em L, escavação, dois tipos de
 estaca, estacas fora do eixo dos pilares) e `dois_radiers_ligacoes` (um com ligação rotulada e interface, outro com ligação livre); e
-`interface_escavado` (interface e escavação), mais o teste `interface_escavado_folga`, com a interface 1 m além da borda, que por enquanto exige o ramo `feat/radier` do `radier`.
+`interface_escavado` (interface e escavação).
 
 ## O que o programa faz
 
@@ -155,11 +155,11 @@ com a carga conferida e a leitura completa:
 | `dois_radiers_ligacoes`, R1 | 1.572 | 614 | 2.186 | 2.104 (contato 1.017 + solo sobre o radier 1.088) |
 | `interface_escavado` (784b398: α 0,763, 4,41 mm) | 724 | 605 | 1.329 | 1.212 (só o contato) |
 
-  **Causa confirmada** (432cd38, `interface_escavado_folga`): na borda da interface não há par de nós. O deslocamento relativo ali é
+  **Causa confirmada** (caso de teste da 432cd38, com o `radier` c24f3fb): na borda da interface não há par de nós. O deslocamento relativo ali é
   zero, a tensão fica no valor inicial e a força passa direto da placa ao solo. Com a interface 1 m além da borda, a pressão dentro do
   contorno soma 948 kN, e a parte que os nós da borda levam aos elementos de fora, 227 kN: 1.175 kN, contra 1.168 esperados
   (+0,6 %). O radier sem estacas também fecha (−0,6 %). Somar só dentro do contorno ainda deixa de fora 19 % aqui e 10 % lá.
-  Com a folga, α foi de 0,763 para 0,772, e o recalque máximo, de 4,41 para 4,45 mm. O contato total continua vindo da diferença entre a
+  A folga era só do teste e saiu do código: não evita essa falta. Com ela, α foi de 0,763 para 0,772, e o recalque máximo, de 4,41 para 4,45 mm. O contato total continua vindo da diferença entre a
   carga e as estacas, e α não usa essa pressão.
 
 ## O que ainda não rodou no real

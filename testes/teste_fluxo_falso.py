@@ -337,7 +337,7 @@ cod, p5 = rodar(D)
 checar(cod == 1 and "calculate" not in [c[0] for c in F.LOG], "ligação recusada pelo PLAXIS: para antes de calcular")
 F.Obj.__setattr__ = _set
 for arq, carga, tipos, n in (("L_escavado", 7580, [], {"R1": 7}), ("dois_radiers_ligacoes", 7680, ["Hinged"] * 4 + ["Free"] * 4, {"R1": 4, "R2": 4}),
-                             ("interface_escavado", 3840, ["Hinged"] * 4, {"R1": 4}), ("interface_escavado_folga", 3840, ["Hinged"] * 4, {"R1": 4})):
+                             ("interface_escavado", 3840, ["Hinged"] * 4, {"R1": 4})):
     D = json.load(open(AQUI.parent / "exemplos" / f"radier_estaqueado_exemplo_{arq}_plaxis3d.json", encoding="utf-8"))
     cod, px = rodar(D)
     ix = lida(px)
