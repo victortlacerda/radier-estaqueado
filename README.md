@@ -164,12 +164,12 @@ com a carga conferida e a leitura completa:
 
 **Pela tela** (cc875a6, `interface_escavado`): terminou, mas com recalque de 4,21 mm, contra 4,41 mm pela linha de comando. A página mandava
 o domínio automático dela (19 m de profundidade) como se a pessoa o tivesse escolhido, e o programa deixava de usar 21 m. Corrigido: o
-que fica em "auto" é calculado aqui, igual nos dois caminhos. [correção testada só com PLAXIS simulado]
+que fica em "auto" é calculado aqui, igual nos dois caminhos. Repetido pela tela no real em 02/01/2027 (8fb5cfd, `radier` 0cd63e2,
+`estaca` 669bae4): 21 m, 4,41 mm, 3.907,7 kN nas estacas e α 0,763, iguais aos da linha de comando.
 
 ## O que ainda não rodou no real
 
 1. Outras medidas de estaca, pilar e placa, para saber se o limite de 0,5 m acompanha o diâmetro da estaca ou a espessura da placa.
-2. O mesmo caso pela tela com a correção do domínio, que deve dar o resultado da linha de comando.
 
 ## Limites
 
