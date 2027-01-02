@@ -90,6 +90,7 @@ def de_contrato(dados):
     if not loc.estacas:
         raise ErroEntrada("o arquivo não tem estacas; para radier sem estacas, use a pasta radier")
     caso, _ = RC.de_contrato(dados)
+    _dominio_da_pagina(caso, dados)
     caso["id"] = E._slug(loc.nome or "obra") + "_radier_estaqueado"
     caso["titulo"] = f"PLAXIS 3D: radier estaqueado - {loc.nome}"[:80]
     caso["estaca"] = E.padrao()["estaca"]
@@ -102,6 +103,20 @@ def de_contrato(dados):
     if loc.sapatas:
         avisos.append(f"{len(loc.sapatas)} sapata(s) no arquivo ficaram de fora deste modelo.")
     return caso, avisos
+
+
+def _dominio_da_pagina(caso, dados):
+    """A página sempre manda dominio_sugerido, mesmo com os campos em "auto"; app.dominio diz o que a pessoa preencheu.
+    O que ficou em "auto" é calculado aqui. Sem app.dominio, o domínio do arquivo vale como escolhido."""
+    escolha = (dados.get("app") or {}).get("dominio")
+    if not caso["dominio"] or not isinstance(escolha, dict):
+        return
+    cheio = lambda v: isinstance(v, (int, float)) and math.isfinite(v) and v > 0  # noqa: E731
+    auto = [n for n, k in (("lateral", "margem"), ("profundidade", "profundidade")) if not cheio(escolha.get(k))]
+    if len(auto) == 2:
+        caso["dominio"] = None
+    elif auto:
+        caso["dominio_auto"] = auto
 
 
 def ler(caminho):
@@ -139,6 +154,7 @@ def derivados(caso):
     base = copy.deepcopy(caso)
     base["dominio"], abaixo = _dominio(caso, dentro)
     der = RC.derivados(base)
+    der["dominio"]["fonte"] = base["dominio"]["fonte"]
     est = E.derivados(E.mesclar(E.padrao(), {
         "id": caso["id"], "nivel_agua": caso["nivel_agua"], "camadas": caso["camadas"], "estaca": caso["estaca"],
         "dominio": der["dominio"], "blocos": {"criar": False}, "estacas": dentro}))
@@ -169,15 +185,25 @@ def derivados(caso):
 
 
 def _dominio(caso, estacas):
-    """Domínio do radier, aprofundado para as estacas: no mínimo max(5 m, 0,5·L) abaixo da ponta e, se for automático,
-    também B do maior radier. Devolve (domínio, metros de solo abaixo da ponta)."""
+    """Domínio do radier, aprofundado para as estacas: no mínimo max(5 m, 0,5·L) abaixo da ponta e, na profundidade
+    automática, também B do maior radier. Folga lateral automática: max(1,5·B; 10·D; 5 m). É a mesma regra que a página
+    mostra. Devolve (domínio, metros de solo abaixo da ponta)."""
+    auto = set(caso.get("dominio_auto") or ()) if caso.get("dominio") else {"lateral", "profundidade"}
     d = RC.dominio(caso)
+    B = max(RC.largura_minima(r["contorno"]) for r in caso["radiers"])
+    if "lateral" in auto:
+        f = max(1.5 * B, 10 * max(e["D"] for e in estacas), 5.0)
+        pts = [p for r in caso["radiers"] for p in r["contorno"]]
+        for k, i in (("x", 0), ("y", 1)):
+            d[k + "min"] = round(min([p[i] for p in pts] + [e[k] - e["D"] / 2 for e in estacas]) - f, 3)
+            d[k + "max"] = round(max([p[i] for p in pts] + [e[k] + e["D"] / 2 for e in estacas]) + f, 3)
     ponta = max(e["comprimento"] - e["z_topo"] for e in estacas)
     folga = max(5.0, 0.5 * max(e["comprimento"] for e in estacas))
-    if not caso.get("dominio"):
-        folga = max(folga, max(RC.largura_minima(r["contorno"]) for r in caso["radiers"]))
-    d = {k: v for k, v in d.items() if k != "fonte"}
-    d["profundidade"] = max(d["profundidade"], math.ceil(ponta + folga))
+    if "profundidade" in auto:
+        d["profundidade"] = RC.dominio(dict(caso, dominio=None))["profundidade"]
+        folga = max(folga, B)
+    d["profundidade"] = max(d["profundidade"], math.ceil(round(ponta + folga, 6)))
+    d["fonte"] = {2: "automático", 0: "informado"}.get(len(auto), "automático, com " + ("a profundidade informada" if "lateral" in auto else "a folga lateral informada"))
     return d, d["profundidade"] - ponta
 
 
