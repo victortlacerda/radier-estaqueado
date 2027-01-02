@@ -68,6 +68,28 @@ else:
         pg.goto(U)
         checar(pg.evaluate("window.__MODELADOR__") == "radier-estaqueado", "a página sabe qual modelador a abriu")
         pg.evaluate("c => __app.carregarContrato(c)", BASE)
+        # a tela tem de rodar o mesmo modelo que o arquivo na linha de comando
+        C = V.contas
+        for arq in sorted((Path(__file__).resolve().parent.parent / "exemplos").glob("*.json")):
+            cru = json.loads(arq.read_text(encoding="utf-8"))
+            pg.evaluate("c => __app.carregarContrato(c)", cru)
+            tela = pg.evaluate("__app.contrato()")
+            a, c = (C.derivados(C.de_contrato(x)[0]) for x in (cru, tela))
+            mostrado = {k: tela["dominio_sugerido"][k] for k in ("xmin", "xmax", "ymin", "ymax", "profundidade")}
+            checar(a["dominio"] == c["dominio"] and a["dominio"]["fonte"] == "automático" and mostrado == {k: a["dominio"][k] for k in mostrado}
+                   and a["cargas"] == c["cargas"] and a["camadas"] == c["camadas"] and a["avisos"] == c["avisos"], f"tela e linha de comando dão o mesmo modelo: {arq.stem}")
+        pg.evaluate("c => __app.carregarContrato(c)", BASE)
+        auto = C.derivados(C.de_contrato(pg.evaluate("__app.contrato()"))[0])["dominio"]
+        for campo, v in (("#domDepth", "40"), ("#domMargin", "30")):
+            pg.evaluate("([s, v]) => { const e = document.querySelector(s); e.value = v; e.dispatchEvent(new Event('change')); }", [campo, v])
+            d = C.derivados(C.de_contrato(pg.evaluate("__app.contrato()"))[0])["dominio"]
+            if campo == "#domDepth":
+                checar(d["profundidade"] == 40 and d["xmin"] == auto["xmin"] and "profundidade informada" in d["fonte"], "só a profundidade preenchida: vale ela, e a folga segue automática")
+        checar(d["profundidade"] == 40 and d["xmin"] == -30 and d["fonte"] == "informado", "os dois campos preenchidos valem")
+        pg.evaluate("() => { const e = document.querySelector('#domDepth'); e.value = ''; e.dispatchEvent(new Event('change')); }")
+        d = C.derivados(C.de_contrato(pg.evaluate("__app.contrato()"))[0])["dominio"]
+        checar(d["profundidade"] == auto["profundidade"] and d["xmin"] == -30, "só a folga preenchida: a profundidade segue automática")
+        pg.evaluate("c => __app.carregarContrato(c)", dict(BASE, app={"dominio": {"margem": None, "profundidade": None}}))
         # só radier e estacas na tela
         checar(not any(pg.locator(f'.tool[data-mode="{m}"]').is_visible() == (m == "sapata") for m in ("sapata", "estaca", "radier", "pilar"))
                and pg.input_value("#mod_malha") and not pg.locator("#dS_L").is_visible(), "ferramentas só de radier e estaca")

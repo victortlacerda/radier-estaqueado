@@ -370,6 +370,19 @@ D = copy.deepcopy(BASE)
 D["dominio_sugerido"] = {"xmin": -20, "xmax": 38, "ymin": -20, "ymax": 32, "profundidade": 14}
 d = C.derivados(C.de_contrato(D)[0])
 checar(d["dominio"]["profundidade"] == 19 and any("abaixo da ponta" in a for a in d["avisos"]), "domínio raso é aprofundado e avisado")
+D = json.load(open(AQUI.parent / "exemplos" / "radier_estaqueado_exemplo_interface_escavado_plaxis3d.json", encoding="utf-8"))
+D["dominio_sugerido"] = {"xmin": -12, "xmax": 20, "ymin": -12, "ymax": 20, "profundidade": 19}      # o que a página mandou em 02/01/2027
+for esc, prof, fonte in (({"margem": None, "profundidade": None}, 21, "automático"), ({"margem": None, "profundidade": 19}, 19, "automático, com a profundidade informada"),
+                         ({"margem": 12, "profundidade": None}, 21, "automático, com a folga lateral informada"), (None, 19, "informado")):
+    d = C.derivados(C.de_contrato(dict(D, app={"dominio": esc}) if esc else D)[0])
+    checar((d["dominio"]["profundidade"], d["dominio"]["fonte"], d["dominio"]["xmin"]) == (prof, fonte, -12), f"domínio da página, {fonte} ({esc}): {prof} m")
+D["app"] = {"dominio": {"margem": None, "profundidade": None}}
+cod, px = rodar(D)
+r = json.load(open(px / "resultado.json", encoding="utf-8"))
+checar(cod == 0 and len([x for x in r["avisos"] if "não use a pressão" in x.lower()]) == 1 and any(x.startswith("radier R1: não use a pressão") for x in r["avisos"]),
+       "aviso da pressão da interface sai uma vez só, com o nome do radier")
+c2 = C.ler(str(px / "caso.json"))[0]
+checar(C.derivados(c2)["dominio"]["profundidade"] == 21, "caso.json salvo repete o mesmo domínio")
 
 tmp.cleanup()
 if __name__ == "__main__":

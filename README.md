@@ -58,7 +58,7 @@ estaca, estacas fora do eixo dos pilares) e `dois_radiers_ligacoes` (um com liga
 | Conferência da carga | antes de calcular, o programa `radier` relê as cargas ativas na fase Carga e para se a soma não for a do caso ou se não conseguir ler (`nomes.conferencia_cargas` em `modelo_info.json`). Com uma pasta `radier` antiga, sem isso, o programa se recusa a rodar |
 | Ligação | `ligacao_estacas` do radier: `rigida` (padrão do PLAXIS), `rotulada` ou `livre`; se o PLAXIS recusar a escolhida, para antes de calcular |
 | Fases | Initial (K0) → [Escavação] → Estacas → Radier (peso próprio) → Carga |
-| Fundo do modelo | pelo menos máx(5 m; 0,5·L) abaixo da ponta |
+| Domínio | automático: folga lateral de máx(1,5·B; 10·D; 5 m), fundo a máx(5 m; 0,5·L; B) abaixo da ponta e a 2·B abaixo do radier, com B = menor largura do maior radier. Campo preenchido na tela vale no lugar do automático, mas o fundo nunca fica a menos de máx(5 m; 0,5·L) da ponta |
 
 ## Resultados (`resultados\<caso>\`)
 
@@ -162,10 +162,14 @@ com a carga conferida e a leitura completa:
   A folga era só do teste e saiu do código: não evita essa falta. Com ela, α foi de 0,763 para 0,772, e o recalque máximo, de 4,41 para 4,45 mm. O contato total continua vindo da diferença entre a
   carga e as estacas, e α não usa essa pressão.
 
+**Pela tela** (cc875a6, `interface_escavado`): terminou, mas com recalque de 4,21 mm, contra 4,41 mm pela linha de comando. A página mandava
+o domínio automático dela (19 m de profundidade) como se a pessoa o tivesse escolhido, e o programa deixava de usar 21 m. Corrigido: o
+que fica em "auto" é calculado aqui, igual nos dois caminhos. Repetido pela tela no real em 02/01/2027 (8fb5cfd, `radier` 0cd63e2,
+`estaca` 669bae4): 21 m, 4,41 mm, 3.907,7 kN nas estacas e α 0,763, iguais aos da linha de comando.
+
 ## O que ainda não rodou no real
 
 1. Outras medidas de estaca, pilar e placa, para saber se o limite de 0,5 m acompanha o diâmetro da estaca ou a espessura da placa.
-2. O uso pela tela do app, do contorno ao resultado.
 
 ## Limites
 

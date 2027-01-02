@@ -46,6 +46,9 @@ def executar(*a):
             res["ok"], res["incompleto"] = False, True
             res["erro"] = "; ".join(x for x in (res.get("erro"), falta + ". Rode de novo; detalhes em extracao_log.json") if x)
     der = a[3]
+    geral = getattr(R, "AVISO_CONTATO", None)           # a conferência já dá este aviso, com o nome do radier
+    if geral and any(geral in x for x in der["avisos"]):
+        res["avisos"] = [x for x in res["avisos"] if x.lower() != geral.lower()]
     for r in res["radiers"]:                            # para a tela desenhar as estacas em planta
         r["estacas"] = [{c: e[c] for c in ("nome", "x", "y", "D")} for e in der["estacas"] if e["radier"] == r["nome"]]
     return res
