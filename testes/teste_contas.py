@@ -47,5 +47,11 @@ checar(round(d["estacas_kN"]) == 6720 and round(d["alfa"], 2) == .68 and not R.c
 checar(R.conferir_divisao(R.divisao(100.0, 0.0, {"E1": 150.0})) and R.divisao(0, 0, {})["alfa"] is None, "divisão que não fecha é avisada")
 checar(not R.conferir_divisao(R.divisao(3840.0, 409.6, {"E5": -0.1, "E8": -0.1})) and R.conferir_divisao(R.divisao(3840.0, 409.6, {"E5": -100.0})),
        "ligação livre no PLAXIS real: -0,2 kN no topo é ruído; tração de verdade é avisada")
+fs, aviso = R.seguranca_conjunto("R1", 10000.0, 25000.0)
+checar(fs == 2.5 and aviso is None, "estacas com folga: FS 2,50 e sem aviso")
+fs, aviso = R.seguranca_conjunto("R1", 10000.0, 15000.0)
+checar(fs == 1.5 and "NBR 6122" in aviso, "FS 1,50: avisa")
+fs, aviso = R.seguranca_conjunto("R1", 10000.0, 8000.0)
+checar(fs == .8 and "não seguram" in aviso, "FS 0,80: avisa que depende do contato do radier")
 print(f"\n{len(falhas)} falha(s)")
 sys.exit(1 if falhas else 0)

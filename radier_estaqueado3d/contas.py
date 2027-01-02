@@ -168,6 +168,9 @@ def derivados(caso):
     for r in der["radiers"]:
         n = por[r["nome"]]
         r["estacas"], r["R_estacas_kN"] = n, sum(R[k] for k in n)
+        r["FS_estacas"], aviso = seguranca_conjunto(r["nome"], r["carga_kN"] + r["peso_aplicado_kN"], r["R_estacas_kN"]) if n else (None, None)
+        if aviso:
+            av.append(aviso)
         if not n:
             av.append(f"radier {r['nome']}: sem estacas embaixo.")
         elif r["ligacao_estacas"] == "livre":       # no real: N no topo zero, e até 320 kN no meio do fuste
@@ -182,6 +185,24 @@ def derivados(caso):
                       "fora dessa região.")
     der["avisos"] = list(dict.fromkeys(av + der["avisos"] + est["avisos"]))
     return der
+
+
+FS_NBR6122 = 2.0      # NBR 6122, fator de segurança global da estaca comprimida que leva sozinha a carga
+
+
+def seguranca_conjunto(nome, carga, R):
+    """Soma das resistências das estacas dividida pela carga total, sem contar o contato do radier. Devolve (FS, aviso ou None)."""
+    if carga <= 0:
+        return None, None
+    fs = R / carga
+    if fs >= FS_NBR6122:
+        return fs, None
+    txt = (f"radier {nome}: a soma das resistências das estacas, {br(R, 0)} kN, dividida pela carga total, {br(carga, 0)} kN, dá {br(fs)}")
+    if fs < 1:
+        return fs, txt + (". As estacas sozinhas não seguram a carga: todas chegam ao limite, e o equilíbrio depende do contato do radier com o solo. "
+                          "Verifique à parte a capacidade de carga do conjunto.")
+    return fs, txt + (f", abaixo do {br(FS_NBR6122, 1)} que a NBR 6122 pede quando as estacas levam toda a carga. A segurança depende também do contato do radier "
+                      "com o solo: verifique à parte a capacidade de carga do conjunto.")
 
 
 def _dominio(caso, estacas):
@@ -221,7 +242,8 @@ def resumo(caso, der):
     for r in der["radiers"]:
         tot = r["carga_kN"] + r["peso_aplicado_kN"]
         L.append(f"Radier {r['nome']}: {len(r['estacas'])} estacas, ligação {r['ligacao_estacas']}; carga total {br(tot, 0)} kN "
-                 f"(com o peso aplicado); soma das resistências das estacas {br(r['R_estacas_kN'], 0)} kN")
+                 f"(com o peso aplicado); soma das resistências das estacas {br(r['R_estacas_kN'], 0)} kN"
+                 + (f"; fator de segurança do conjunto de estacas, sem contar o radier: {br(r['FS_estacas'])}" if r["FS_estacas"] else ""))
     if der["avisos"]:
         L += ["Avisos:"] + ["  - " + a for a in der["avisos"]]
     return "\n".join(L)
