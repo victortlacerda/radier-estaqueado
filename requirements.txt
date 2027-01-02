@@ -1,0 +1,3 @@
+# As pastas vizinhas (estaca e radier) também são usadas; veja o README.
+# O plxscripting vem com o PLAXIS 3D (Python do próprio PLAXIS), não do pip.
+matplotlib      # mapa de recalque em PNG; sem ele o resto funciona

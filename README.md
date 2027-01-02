@@ -22,6 +22,8 @@ A pasta antiga `estacas` não é mais usada.
 
 ## Como usar
 
+Na primeira vez, instale a biblioteca do mapa em PNG: `pip install -r requirements.txt`.
+
 1. Dois cliques em **`APP_RADIER_ESTAQUEADO.bat`**. O app abre em `http://127.0.0.1:8791`; deixe a janela preta aberta.
 2. A tela só tem radier e estacas. Aba **Radier**: contorno, pilares e a ligação. Aba **Estacas** ou **Coordenadas**: as estacas. Aba
    **Solo**: camadas, com q_s e q_b.
